@@ -71,6 +71,14 @@ flowchart LR
 
 ---
 
+## Interface Preview
+
+| Control Plane & Public Passport UI | Interactive REST API (`Swagger UI`) |
+|---|---|
+| ![ThreadTrace UI](public/ThreadTrace-UI.webp) | ![ThreadTrace Swagger UI](public/ThreadTrace-SwaggerUI.webp) |
+
+---
+
 ## Quality Attributes & Benchmark Scorecard
 
 All measurements below are verbatim results captured from [`docs/evidence-report.md`](docs/evidence-report.md) against the 3-container Docker Compose stack.
@@ -141,14 +149,6 @@ All seeded accounts use the password **`threadtrace-demo`**.
 | Factory Bulk CSV/XLSX Import | http://localhost:8080/factory/imports | `factory_a` / `threadtrace-demo` |
 | Swagger UI & OpenAPI Spec | http://localhost:8080/swagger-ui.html & http://localhost:8080/v3/api-docs | OpenAPI 3 docs (`apiSecurity` Basic auth for endpoints) |
 | Actuator Health / Metrics / Prometheus | http://localhost:8080/actuator/health, http://localhost:8080/actuator/metrics, http://localhost:8080/actuator/prometheus | Public probes & scrape endpoint |
-
----
-
-## Interface Preview
-
-| Control Plane & Public Passport UI | Interactive REST API (`Swagger UI`) |
-|---|---|
-| ![ThreadTrace UI](public/ThreadTrace-UI.webp) | ![ThreadTrace Swagger UI](public/ThreadTrace-SwaggerUI.webp) |
 
 ---
 
