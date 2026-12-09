@@ -4,9 +4,9 @@
 
 # Checkpoint Change-Request Log
 
-**Mid-Project Extension Log & Architectural Isolation Matrix (C10 / QA5).**
+**Extension Impact Matrix & Architectural Isolation Record (QA5).**
 
-[![doc C10](https://img.shields.io/badge/deliverable-C10%20Change%20Log-1A365D?style=flat)](../README.md)
+[![doc Change Log](https://img.shields.io/badge/doc-Change%20Log-1A365D?style=flat)](checkpoint-change-log.md)
 [![home README](https://img.shields.io/badge/back-README-4A4A4A?style=flat)](../README.md)
 [![qa5 Verify QA5](https://img.shields.io/badge/qa5-Verify%20Adaptability-0E5A36?style=flat)](../scripts/verify-qa5-adaptability.sh)
 

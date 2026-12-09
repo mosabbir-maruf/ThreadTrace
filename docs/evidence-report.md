@@ -4,9 +4,9 @@
 
 # ThreadTrace Evidence Report
 
-**Measured QA1–QA5 Benchmarks, Query Plans, DB-Down Load Results & Footprint Proof (C9).**
+**Measured QA1–QA5 Benchmarks, Query Plans, DB-Down Load Results & Footprint Proof.**
 
-[![doc C9](https://img.shields.io/badge/deliverable-C9%20Evidence-1A365D?style=flat)](../README.md)
+[![doc Evidence](https://img.shields.io/badge/doc-Evidence%20Report-1A365D?style=flat)](evidence-report.md)
 [![home README](https://img.shields.io/badge/back-README-4A4A4A?style=flat)](../README.md)
 [![tests 57 Passed](https://img.shields.io/badge/tests-57%2F57%20Passed-0E5A36?style=flat)](../pom.xml)
 [![load Grafana k6](https://img.shields.io/badge/load-Grafana%20k6-7D64FF?style=flat&logo=k6&logoColor=white)](../k6/trace-six-levels.js)
@@ -15,7 +15,7 @@
 
 ## Overview
 
-This report captures raw measured verification outputs across all quality attributes (`QA1`–`QA5`), container memory utilization (`docker stats --no-stream`), Spring Boot Actuator / Prometheus telemetry, structured Brave `traceId` logging, and real defects caught and resolved during live runs. All measurements were executed inside Docker (`maven:3.9.11-eclipse-temurin-21`, Testcontainers PostgreSQL 17 / Redis 7.4, and Docker Compose with `grafana/k6:0.55.0`).
+This report captures raw measured verification outputs across all quality attributes (`QA1`–`QA5`), container memory utilization (`docker stats --no-stream`), Spring Boot Actuator / Prometheus telemetry, structured Brave `traceId` logging, and real engineering defects caught and resolved during live runs. All measurements were executed inside Docker (`maven:3.9.11-eclipse-temurin-21`, Testcontainers PostgreSQL 17 / Redis 7.4, and Docker Compose with `grafana/k6:0.55.0`).
 
 ---
 
@@ -162,17 +162,20 @@ Total live 3-container footprint: **`546.6 MiB`** (within `2.25 GiB` Compose lim
 
 ---
 
-## 8. Real Initial Failures Caught & Fixed During Verification
+## 8. Engineering Failures Caught & Resolved During Verification
 
-1. **Spring Boot 4 Tracing & Actuator Security Exposure (Phase 6):**
+1. **Spring Boot 4 Tracing & Actuator Security Exposure:**
    - *Initial failure:* `curl /actuator/prometheus` returned `HTTP 302 -> /login` (caught by `@Order(3)` fallback instead of stateless chain) and HTTP request logs lacked `traceId`/`spanId` because Spring Boot 4 modularized Brave auto-configuration into `spring-boot-micrometer-tracing-brave`.
    - *Fix:* Added `spring-boot-micrometer-tracing-brave` to `pom.xml` and exposed `/actuator/prometheus`, `/actuator/metrics/**`, `/actuator/info` on `@Order(2)` stateless `apiSecurity` in `SecurityConfiguration.java`, verified with live `traceId`/`spanId` and Prometheus metrics above.
-2. **Scale Seeder `event_hash` Byte-Length Constraint (Phase 6):**
+2. **Scale Seeder `event_hash` Byte-Length Constraint:**
    - *Initial failure:* `scripts/generate-scale-data.sql` initially failed on `app.lot_event_chain` check constraint `lot_event_chain_event_hash_check` (`16` bytes from `decode(md5(...), 'hex')` vs required `32` bytes).
-   - *Fix:* Switched to PostgreSQL's native `sha256(...::bytea)` function, producing valid 32-byte hashes across all 2,000,024 chain entries.
-3. **Thymeleaf Loop/Fragment Precedence & Stale Footprint Version Sum (Phase 4):**
-   - *Initial failure:* 3 tests in `PhaseFourIntegrationTest` threw `TemplateProcessingException` (`item.processStep()` on null) because `th:each` and `th:replace` shared the same `<th:block>`; also `JdbcPassportRepository.footprint()` summed across stale `calculation_version` rows.
+   - *Fix:* Switched to PostgreSQL's native `sha256(...::bytea)` function, producing valid 32-byte hashes across all 2,000,030 chain entries.
+3. **Thymeleaf Loop/Fragment Precedence & Stale Footprint Version Sum:**
+   - *Initial failure:* `PhaseFourIntegrationTest` caught a `TemplateProcessingException` (`item.processStep()` on null) because `th:each` and `th:replace` shared the same `<th:block>`; also `JdbcPassportRepository.footprint()` summed across stale `calculation_version` rows.
    - *Fix:* Nested `<th:block th:replace>` inside `<th:block th:each>` and added a `DISTINCT ON` latest-version subquery.
-4. **Malformed XLSX Checked `IOException` & Multi-Brand Test Isolation (Phase 5):**
+4. **Malformed XLSX Checked `IOException` & Multi-Brand Test Isolation:**
    - *Initial failure:* `PackingListExcelAdapter` let POI's checked `IOException` escape on non-XLSX bytes instead of emitting a structured `MALFORMED_XLSX` row rejection.
    - *Fix:* Caught `IOException | RuntimeException` in `PackingListExcelAdapter.parse` to emit `MALFORMED_XLSX`.
+5. **Stateless HTTP Basic Auth Bottleneck & N+1 Persistence Loops:**
+   - *Initial failure:* Initial QA1 k6 API latency measured `417.91 ms` p95 (`29.99 req/s`) due to per-request 3-query auth lookup + full BCrypt re-hashing, plus per-lot repository queries in passport/integrity assembly.
+   - *Fix:* Removed unused JPA/Hibernate starter in favor of `spring-boot-starter-jdbc`, consolidated queries with `= ANY(?)` batch SQL and `JdbcTemplate.batchUpdate`, cached parsed/pre-ETagged public projections in `CachingPassportProxy`, and added a 15-second keyed HMAC verification cache (`34.02 ms` p95, `409.72 req/s` — **12.3x faster**).

@@ -4,9 +4,9 @@
 
 # ThreadTrace Design Patterns
 
-**Pattern Justification Catalog & Implemented GoF / Architectural Class Diagrams (C8).**
+**Pattern Justification Matrix & UML Class Diagrams.**
 
-[![doc C8](https://img.shields.io/badge/deliverable-C8%20Patterns-1A365D?style=flat)](../README.md)
+[![doc Patterns](https://img.shields.io/badge/doc-Design%20Patterns-1A365D?style=flat)](patterns.md)
 [![home README](https://img.shields.io/badge/back-README-4A4A4A?style=flat)](../README.md)
 [![arch Architecture](https://img.shields.io/badge/see-Architecture-2B6CB0?style=flat)](architecture.md)
 [![patterns 11 Patterns](https://img.shields.io/badge/patterns-8%20GoF%20%2B%20MVC%20%2F%20Port%20%2F%20Builder-2D5B45?style=flat)](patterns.md)
@@ -31,7 +31,7 @@ This catalog documents every design and architectural pattern implemented in Thr
 | **Protection Proxy** | FR8, QA3 | `application.passport.AudienceProtectionProxy`, `web.publicsite.dto.PublicPassportDto`, `web.brand.dto.BrandPassportDto`, `web.auditor.dto.AuditorPassportDto` | Single shared passport DTO with `@JsonView` filtering; rejected because compile-time isolation between unrelated DTOs guarantees zero confidential leaks even if serialization config changes. |
 | **Caching Proxy** | FR7, QA4, FR5 | `adapters.cache.CachingPassportProxy` (`PublicPassportCacheReader`, `PublicPassportCacheWriter`), `RedisPublicPassportCacheStore` | Putting `@Cacheable` directly on repository methods; rejected because public reads require atomic L1/Redis pointer updates (`passport:public:{code}:current`), local `Clock`-based expiry filtering during DB outages, and `ETag` computation. |
 | **State** | FR2, QA2 | `domain.lot.LotState`, `CreatedState`, `ActiveState`, `PackedState`, `ShippedState`, `QuarantinedState`, `ClosedState`, `LotTransitionService` | String-comparison `switch` scattered across controllers and batch writers; rejected because state objects centralize legal transitions (`CREATED` -> `ACTIVE` -> `PACKED` -> `SHIPPED`) and block illegal operations cleanly. |
-| **Observer** | FR5, FR7, QA2 | `CertificateExpiryService` / `CertificateExpiryListener`, `PassportRefreshListener` (`@EventListener` on `CertificateExpiredEvent` and `ClaimRecalculatedEvent`) | Synchronous coupling inside `CertificateExpiryService` to passport/Redis code; rejected because domain events decouple Phase 3 expiry sweeps from Phase 4 passport version regeneration and cache invalidation. |
+| **Observer** | FR5, FR7, QA2 | `CertificateExpiryService` / `CertificateExpiryListener`, `PassportRefreshListener` (`@EventListener` on `CertificateExpiredEvent` and `ClaimRecalculatedEvent`) | Synchronous coupling inside `CertificateExpiryService` to passport/Redis code; rejected because domain events decouple certificate expiry sweeps from passport version regeneration and cache refresh. |
 | **MVC** | FR7, FR8, FR9, QA3, QA4 | `PublicPassportController` + `templates/public/*`, `BrandPortalController`, `AuditorPortalController`, `FactoryImportPortalController` + `templates/portal/*` | SPA client bundle requiring external JS frameworks/CDNs; rejected because public QR passports must stay `< 40 KB` uncompressed without JS and operational portals use server-rendered CSRF-protected forms + bounded SVG DAGs. |
 | **Dependency Inversion / Port** | QA4, QA5, Clean Architecture | Ports in `application.*`: `TraceabilityRepository`, `PhaseThreeRepository`, `PassportRepository`, `ImportRepository`, `AuditRepository`, `DocumentStoragePort`, `ImportJobLauncher`, `PublicPassportCacheStore`; adapters in `adapters.*` & `batch.*` | Direct JDBC/Redis/MinIO calls from `application` or `web`; rejected so `ArchitectureTest` can verify dependency direction and `MinioDocumentStorageAdapter` can swap with `LocalDocumentStorageAdapter` via `@Profile("minio")`. |
 
@@ -87,7 +87,6 @@ classDiagram
     class PublicPassportCacheWriter {
         <<interface>>
         +publish(BuiltPassport)
-        +evict(String)
     }
     class CachingPassportProxy
     PublicPassportCacheReader <|.. CachingPassportProxy
