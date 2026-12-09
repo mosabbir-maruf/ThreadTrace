@@ -1,0 +1,85 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-threadtrace}
+      POSTGRES_USER: ${POSTGRES_USER:-threadtrace}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-threadtrace_local_only}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 1g
+    restart: unless-stopped
+
+  redis:
+    image: redis:7.4-alpine
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "192mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+    mem_limit: 256m
+    restart: unless-stopped
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-docker,demo}
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: 5432
+      POSTGRES_DB: ${POSTGRES_DB:-threadtrace}
+      POSTGRES_USER: ${POSTGRES_USER:-threadtrace}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-threadtrace_local_only}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      THREADTRACE_PUBLIC_BASE_URL: ${THREADTRACE_PUBLIC_BASE_URL:-http://localhost:8080}
+      THREADTRACE_STORAGE_ROOT: /var/lib/threadtrace/documents
+      THREADTRACE_STORAGE_MINIO_ENDPOINT: ${MINIO_ENDPOINT:-http://minio:9000}
+      THREADTRACE_STORAGE_MINIO_BUCKET: ${MINIO_BUCKET:-threadtrace-documents}
+      THREADTRACE_STORAGE_MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      THREADTRACE_STORAGE_MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    ports:
+      - "${APP_PORT:-8080}:8080"
+    volumes:
+      - documents:/var/lib/threadtrace/documents
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    mem_limit: 1g
+    restart: unless-stopped
+
+  minio:
+    image: minio/minio:RELEASE.2025-02-28T09-55-16Z
+    profiles: ["minio"]
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+    ports:
+      - "${MINIO_PORT:-9000}:9000"
+      - "${MINIO_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - minio-data:/data
+    mem_limit: 256m
+    restart: unless-stopped
+
+volumes:
+  postgres-data:
+  redis-data:
+  documents:
+  minio-data:

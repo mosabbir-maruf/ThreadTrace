@@ -1,0 +1,23 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:postgres}:${POSTGRES_PORT:5432}/${POSTGRES_DB:threadtrace}
+    username: ${POSTGRES_USER:threadtrace}
+    password: ${POSTGRES_PASSWORD:threadtrace_local_only}
+    hikari:
+      maximum-pool-size: 12
+      minimum-idle: 2
+  data:
+    redis:
+      host: ${REDIS_HOST:redis}
+      port: ${REDIS_PORT:6379}
+
+threadtrace:
+  public-base-url: ${THREADTRACE_PUBLIC_BASE_URL:http://localhost:8080}
+  storage:
+    root: ${THREADTRACE_STORAGE_ROOT:/var/lib/threadtrace/documents}
+    minio:
+      endpoint: ${THREADTRACE_STORAGE_MINIO_ENDPOINT:http://minio:9000}
+      bucket: ${THREADTRACE_STORAGE_MINIO_BUCKET:threadtrace-documents}
+      access-key: ${THREADTRACE_STORAGE_MINIO_ACCESS_KEY:minioadmin}
+      secret-key: ${THREADTRACE_STORAGE_MINIO_SECRET_KEY:minioadmin}
+      region: ${THREADTRACE_STORAGE_MINIO_REGION:us-east-1}

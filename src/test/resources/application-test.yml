@@ -1,0 +1,18 @@
+spring:
+  batch:
+    job:
+      enabled: false
+  jpa:
+    open-in-view: false
+  thymeleaf:
+    check-template-location: false
+
+logging:
+  level:
+    root: WARN
+    com.threadtrace: INFO
+
+threadtrace:
+  public-base-url: http://localhost:8080
+  storage:
+    root: ${java.io.tmpdir}/threadtrace-test-documents
