@@ -9,6 +9,7 @@ import com.threadtrace.application.security.BrandScope;
 import com.threadtrace.application.security.BrandScopeResolver;
 import com.threadtrace.application.shared.PageResult;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -52,8 +53,10 @@ public class ImportController {
     @Operation(summary = "Upload a CSV cutting report or XLSX packing list and run Spring Batch import")
     ImportJobView submit(
             Authentication authentication,
+            @Parameter(description = "Optional brand scope UUID", example = "11111111-1111-1111-1111-111111111111")
             @RequestHeader(value = "X-Brand-Id", required = false) UUID requestedBrandId,
-            @RequestParam("sourceType") @NotNull ImportSourceType sourceType,
+            @Parameter(example = "CUTTING_CSV") @RequestParam("sourceType") @NotNull ImportSourceType sourceType,
+            @Parameter(example = "11111111-1111-1111-1111-111111111111")
             @RequestParam(value = "brandId", required = false) UUID formBrandId,
             @RequestPart("file") MultipartFile file)
             throws IOException {
@@ -84,9 +87,10 @@ public class ImportController {
     @Operation(summary = "List bulk import jobs within caller's brand scope")
     PageResult<ImportJobView> list(
             Authentication authentication,
+            @Parameter(description = "Optional brand scope UUID", example = "11111111-1111-1111-1111-111111111111")
             @RequestHeader(value = "X-Brand-Id", required = false) UUID brandId,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(200) int size) {
+            @Parameter(example = "0") @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(example = "20") @RequestParam(defaultValue = "20") @Min(1) @Max(200) int size) {
         return imports.list(scopes.resolve(authentication, brandId), page, size);
     }
 
@@ -94,10 +98,12 @@ public class ImportController {
     @Operation(summary = "Get bulk import job summary and paginated row rejections")
     ImportJobDetail detail(
             Authentication authentication,
+            @Parameter(description = "Optional brand scope UUID", example = "11111111-1111-1111-1111-111111111111")
             @RequestHeader(value = "X-Brand-Id", required = false) UUID brandId,
+            @Parameter(description = "Import job UUID returned by GET /api/v1/imports", example = "11111111-1111-1111-1111-111111111111")
             @PathVariable UUID jobId,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
+            @Parameter(example = "0") @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(example = "50") @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
         return imports.detail(scopes.resolve(authentication, brandId), jobId, page, size);
     }
 
@@ -105,7 +111,9 @@ public class ImportController {
     @Operation(summary = "Download formula-safe CSV rejection report for an import job")
     ResponseEntity<String> rejectionsCsv(
             Authentication authentication,
+            @Parameter(description = "Optional brand scope UUID", example = "11111111-1111-1111-1111-111111111111")
             @RequestHeader(value = "X-Brand-Id", required = false) UUID brandId,
+            @Parameter(description = "Import job UUID returned by GET /api/v1/imports", example = "11111111-1111-1111-1111-111111111111")
             @PathVariable UUID jobId) {
         String csv = imports.rejectionsCsv(scopes.resolve(authentication, brandId), jobId);
         return ResponseEntity.ok()

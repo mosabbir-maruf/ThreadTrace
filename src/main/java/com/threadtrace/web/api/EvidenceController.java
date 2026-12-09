@@ -8,6 +8,10 @@ import com.threadtrace.application.phase3.PhaseThreeModels.CreateCertificateComm
 import com.threadtrace.application.security.BrandScope;
 import com.threadtrace.application.security.BrandScopeResolver;
 import com.threadtrace.application.shared.PageResult;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -41,6 +45,7 @@ import org.springframework.web.multipart.MultipartFile;
 @RestController
 @Validated
 @RequestMapping("/api/v1/evidence/certificates")
+@Tag(name = "Evidence and Certificates")
 public class EvidenceController {
     private final CertificateApplicationService certificates;
     private final BrandScopeResolver scopes;
@@ -57,8 +62,10 @@ public class EvidenceController {
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @ResponseStatus(org.springframework.http.HttpStatus.CREATED)
+    @Operation(summary = "Upload certificate PDF/evidence and attach claims")
     CertificateView create(
             Authentication authentication,
+            @Parameter(description = "Optional brand scope UUID", example = "11111111-1111-1111-1111-111111111111")
             @RequestHeader(value = "X-Brand-Id", required = false) UUID requestedBrandId,
             @Valid @RequestPart("certificate") CertificateRequest request,
             @RequestPart("document") MultipartFile document)
@@ -74,26 +81,34 @@ public class EvidenceController {
     }
 
     @GetMapping
+    @Operation(summary = "List certificates visible in caller scope")
     PageResult<CertificateView> list(
             Authentication authentication,
+            @Parameter(description = "Optional brand scope UUID", example = "11111111-1111-1111-1111-111111111111")
             @RequestHeader(value = "X-Brand-Id", required = false) UUID brandId,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
+            @Parameter(example = "0") @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(example = "50") @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
         return certificates.list(scopes.resolve(authentication, brandId), page, size);
     }
 
     @GetMapping("/{id}")
+    @Operation(summary = "Get certificate detail by UUID (copy id from GET /api/v1/evidence/certificates)")
     CertificateView detail(
             Authentication authentication,
+            @Parameter(description = "Optional brand scope UUID", example = "11111111-1111-1111-1111-111111111111")
             @RequestHeader(value = "X-Brand-Id", required = false) UUID brandId,
+            @Parameter(description = "Certificate UUID from list endpoint", example = "11111111-1111-1111-1111-111111111111")
             @PathVariable UUID id) {
         return certificates.get(scopes.resolve(authentication, brandId), id);
     }
 
     @GetMapping("/{id}/document")
+    @Operation(summary = "Download stored evidence document")
     ResponseEntity<InputStreamResource> document(
             Authentication authentication,
+            @Parameter(description = "Optional brand scope UUID", example = "11111111-1111-1111-1111-111111111111")
             @RequestHeader(value = "X-Brand-Id", required = false) UUID brandId,
+            @Parameter(description = "Certificate UUID from list endpoint", example = "11111111-1111-1111-1111-111111111111")
             @PathVariable UUID id)
             throws IOException {
         BrandScope scope = scopes.resolve(authentication, brandId);
@@ -116,15 +131,15 @@ public class EvidenceController {
     }
 
     record CertificateRequest(
-            @NotNull UUID brandId,
-            @NotBlank String type,
-            @NotBlank String issuer,
-            @NotBlank String number,
-            @NotNull LocalDate validFrom,
-            @NotNull LocalDate validTo,
-            UUID partyId,
-            UUID lotId,
-            Map<String, Object> metadata,
+            @Schema(example = "11111111-1111-1111-1111-111111111111") @NotNull UUID brandId,
+            @Schema(example = "GRS") @NotBlank String type,
+            @Schema(example = "Control Union Certifications") @NotBlank String issuer,
+            @Schema(example = "CU-GRS-DEMO-2026") @NotBlank String number,
+            @Schema(example = "2026-01-01") @NotNull LocalDate validFrom,
+            @Schema(example = "2027-06-01") @NotNull LocalDate validTo,
+            @Schema(example = "31111111-1111-1111-1111-111111111111") UUID partyId,
+            @Schema(example = "70000000-0000-0000-0000-000000000001") UUID lotId,
+            @Schema(example = "{\"standard\":\"GRS 4.0\"}") Map<String, Object> metadata,
             @Valid List<ClaimRequest> claims) {
         CreateCertificateCommand toCommand() {
             return new CreateCertificateCommand(
@@ -142,9 +157,9 @@ public class EvidenceController {
     }
 
     record ClaimRequest(
-            @NotBlank String claimType,
-            @NotNull @DecimalMin(value = "0", inclusive = false) BigDecimal quantity,
-            @NotBlank String unitCode) {
+            @Schema(example = "RECYCLED_CONTENT") @NotBlank String claimType,
+            @Schema(example = "80") @NotNull @DecimalMin(value = "0", inclusive = false) BigDecimal quantity,
+            @Schema(example = "kg") @NotBlank String unitCode) {
         ClaimSeed toModel() {
             return new ClaimSeed(claimType, quantity, unitCode);
         }

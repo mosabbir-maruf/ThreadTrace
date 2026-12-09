@@ -4,6 +4,9 @@ import com.threadtrace.application.error.ResourceNotFoundException;
 import com.threadtrace.application.passport.PassportModels.PublicPassportEnvelope;
 import com.threadtrace.application.passport.PublicPassportCacheReader;
 import com.threadtrace.web.publicsite.dto.PublicPassportDto;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
@@ -18,6 +21,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 @Controller
+@Tag(name = "Public Digital Product Passport")
 public class PublicPassportController {
     private final PublicPassportCacheReader passports;
 
@@ -26,9 +30,10 @@ public class PublicPassportController {
     }
 
     @GetMapping("/p/{code}")
+    @Operation(summary = "Public HTML Digital Product Passport")
     Object html(
-            @PathVariable String code,
-            @RequestParam(name = "v", required = false) Integer version,
+            @Parameter(example = "PP-DEMO-001") @PathVariable String code,
+            @Parameter(example = "1") @RequestParam(name = "v", required = false) Integer version,
             @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch,
             Model model,
             HttpServletResponse response) {
@@ -50,9 +55,10 @@ public class PublicPassportController {
 
     @GetMapping(value = "/p/{code}.json", produces = MediaType.APPLICATION_JSON_VALUE)
     @ResponseBody
+    @Operation(summary = "Public JSON Digital Product Passport")
     ResponseEntity<PublicPassportDto> json(
-            @PathVariable String code,
-            @RequestParam(name = "v", required = false) Integer version,
+            @Parameter(example = "PP-DEMO-001") @PathVariable String code,
+            @Parameter(example = "1") @RequestParam(name = "v", required = false) Integer version,
             @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch) {
         PublicPassportEnvelope envelope = passports.read(code, version);
         if (envelope.etag().equals(ifNoneMatch)) return notModified(envelope);
@@ -64,9 +70,10 @@ public class PublicPassportController {
     }
 
     @GetMapping("/p/{code}/qr")
+    @Operation(summary = "Public HTML QR specimen page")
     Object qrPage(
-            @PathVariable String code,
-            @RequestParam(name = "v", required = false) Integer version,
+            @Parameter(example = "PP-DEMO-001") @PathVariable String code,
+            @Parameter(example = "1") @RequestParam(name = "v", required = false) Integer version,
             @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch,
             Model model,
             HttpServletResponse response) {
@@ -92,9 +99,10 @@ public class PublicPassportController {
 
     @GetMapping(value = "/p/{code}/qr.svg", produces = "image/svg+xml")
     @ResponseBody
+    @Operation(summary = "Server-generated ZXing SVG QR code")
     ResponseEntity<String> qr(
-            @PathVariable String code,
-            @RequestParam(name = "v", required = false) Integer version,
+            @Parameter(example = "PP-DEMO-001") @PathVariable String code,
+            @Parameter(example = "1") @RequestParam(name = "v", required = false) Integer version,
             @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch) {
         PublicPassportEnvelope envelope = passports.read(code, version);
         if (envelope.etag().equals(ifNoneMatch)) return notModified(envelope);
@@ -107,9 +115,10 @@ public class PublicPassportController {
     }
 
     @GetMapping("/p/{code}/integrity")
+    @Operation(summary = "Public cryptographic integrity summary page")
     Object integrity(
-            @PathVariable String code,
-            @RequestParam(name = "v", required = false) Integer version,
+            @Parameter(example = "PP-DEMO-001") @PathVariable String code,
+            @Parameter(example = "1") @RequestParam(name = "v", required = false) Integer version,
             @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch,
             Model model,
             HttpServletResponse response) {

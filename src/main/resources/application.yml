@@ -72,6 +72,8 @@ springdoc:
     path: /swagger-ui.html
     operations-sorter: alpha
     tags-sorter: alpha
+    persist-authorization: true
+    display-request-duration: true
 
 threadtrace:
   service-name: ${spring.application.name}

@@ -9,6 +9,8 @@ import com.threadtrace.application.shared.PageResult;
 import com.threadtrace.web.auditor.dto.AuditorPassportDto;
 import com.threadtrace.web.brand.dto.BrandPassportDto;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -57,6 +59,7 @@ public class PassportController {
     @Operation(summary = "Generate or republish a versioned Digital Product Passport")
     PublicPassportSnapshot generate(
             Authentication authentication,
+            @Parameter(description = "Optional brand scope UUID", example = "11111111-1111-1111-1111-111111111111")
             @RequestHeader(value = "X-Brand-Id", required = false) UUID requestedBrandId,
             @Valid @RequestBody GenerateRequest request) {
         BrandScope scope = scopes.resolve(authentication, requestedBrandId);
@@ -76,9 +79,10 @@ public class PassportController {
     @Operation(summary = "List passports visible in the caller's scope")
     PageResult<PassportSummary> list(
             Authentication authentication,
+            @Parameter(description = "Optional brand scope UUID", example = "11111111-1111-1111-1111-111111111111")
             @RequestHeader(value = "X-Brand-Id", required = false) UUID brandId,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
+            @Parameter(example = "0") @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(example = "50") @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
         return passports.list(scopes.resolve(authentication, brandId), page, size);
     }
 
@@ -86,9 +90,10 @@ public class PassportController {
     @Operation(summary = "Fetch audience-specific passport snapshot (Brand or Auditor)")
     Object detail(
             Authentication authentication,
+            @Parameter(description = "Optional brand scope UUID", example = "11111111-1111-1111-1111-111111111111")
             @RequestHeader(value = "X-Brand-Id", required = false) UUID brandId,
-            @PathVariable String code,
-            @RequestParam(name = "v", required = false) @Min(1) Integer version) {
+            @Parameter(example = "PP-DEMO-001") @PathVariable String code,
+            @Parameter(example = "1") @RequestParam(name = "v", required = false) @Min(1) Integer version) {
         BrandScope scope = scopes.resolve(authentication, brandId);
         return scope.auditor()
                 ? AuditorPassportDto.from(audiences.auditor(code, version), mapper)
@@ -99,16 +104,17 @@ public class PassportController {
     @Operation(summary = "List immutable version history for a passport")
     PageResult<PassportVersionSummary> versions(
             Authentication authentication,
+            @Parameter(description = "Optional brand scope UUID", example = "11111111-1111-1111-1111-111111111111")
             @RequestHeader(value = "X-Brand-Id", required = false) UUID brandId,
-            @PathVariable String code,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
+            @Parameter(example = "PP-DEMO-001") @PathVariable String code,
+            @Parameter(example = "0") @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(example = "50") @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
         return passports.versions(scopes.resolve(authentication, brandId), code, page, size);
     }
 
     record GenerateRequest(
-            @NotNull UUID brandId,
-            @NotBlank String passportCode,
-            @NotBlank String styleCode,
-            @NotNull UUID shipmentId) {}
+            @Schema(example = "11111111-1111-1111-1111-111111111111") @NotNull UUID brandId,
+            @Schema(example = "PP-DEMO-001") @NotBlank String passportCode,
+            @Schema(example = "OVERSHIRT-AW26") @NotBlank String styleCode,
+            @Schema(example = "70000000-0000-0000-0000-000000000009") @NotNull UUID shipmentId) {}
 }

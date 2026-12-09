@@ -4,6 +4,9 @@ import com.threadtrace.application.audit.AuditService;
 import com.threadtrace.application.phase3.ConfigurationAdminService;
 import com.threadtrace.application.phase3.PhaseThreeModels.EmissionFactor;
 import com.threadtrace.application.phase3.PhaseThreeModels.ProcessRule;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
@@ -28,6 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/v1/admin/config")
+@Tag(name = "Configuration Admin (Auditor Only)")
 public class ConfigurationAdminController {
     private final ConfigurationAdminService configuration;
     private final AuditService audit;
@@ -39,6 +43,7 @@ public class ConfigurationAdminController {
 
     @PostMapping("/certificate-types")
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Register a new certificate type catalog entry")
     void certificateType(
             Authentication authentication, @Valid @RequestBody CertificateTypeRequest request) {
         requireAuditor(authentication);
@@ -48,6 +53,7 @@ public class ConfigurationAdminController {
 
     @PostMapping("/claim-types")
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Register a new claim type catalog entry")
     void claimType(Authentication authentication, @Valid @RequestBody ClaimTypeRequest request) {
         requireAuditor(authentication);
         configuration.createClaimType(request.code(), request.name(), request.publicLabel());
@@ -56,6 +62,7 @@ public class ConfigurationAdminController {
 
     @PostMapping("/process-steps")
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Register a new manufacturing process step")
     void processStep(Authentication authentication, @Valid @RequestBody ProcessStepRequest request) {
         requireAuditor(authentication);
         configuration.createProcessStep(request.code(), request.name(), request.sequence());
@@ -64,6 +71,7 @@ public class ConfigurationAdminController {
 
     @PostMapping("/emission-factors")
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Register a new environmental emission factor")
     UUID emissionFactor(Authentication authentication, @Valid @RequestBody FactorRequest request) {
         requireAuditor(authentication);
         UUID id = configuration.createFactor(
@@ -83,6 +91,7 @@ public class ConfigurationAdminController {
 
     @PostMapping("/process-rules")
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Register a mass-balance / loss process rule")
     UUID processRule(Authentication authentication, @Valid @RequestBody RuleRequest request) {
         requireAuditor(authentication);
         UUID id = configuration.createRule(
@@ -106,29 +115,35 @@ public class ConfigurationAdminController {
     }
 
     record CertificateTypeRequest(
-            @NotBlank String code, @NotBlank String name, @NotNull List<@NotBlank String> claimCodes) {}
+            @Schema(example = "GOTS_DEMO") @NotBlank String code,
+            @Schema(example = "Global Organic Textile Standard") @NotBlank String name,
+            @Schema(example = "[\"ORGANIC_CONTENT\"]") @NotNull List<@NotBlank String> claimCodes) {}
 
     record ClaimTypeRequest(
-            @NotBlank String code, @NotBlank String name, @NotBlank String publicLabel) {}
+            @Schema(example = "ORGANIC_CONTENT") @NotBlank String code,
+            @Schema(example = "Organic Content") @NotBlank String name,
+            @Schema(example = "Verified organic fibre") @NotBlank String publicLabel) {}
 
     record ProcessStepRequest(
-            @NotBlank String code, @NotBlank String name, @Min(0) @Max(10000) int sequence) {}
+            @Schema(example = "STEAM_PRESS") @NotBlank String code,
+            @Schema(example = "Steam Pressing") @NotBlank String name,
+            @Schema(example = "65") @Min(0) @Max(10000) int sequence) {}
 
     record FactorRequest(
-            @NotBlank String processStep,
-            @NotBlank String code,
-            @Pattern(regexp = "WATER|ENERGY|CO2E") String impactType,
-            @NotNull @DecimalMin("0") BigDecimal value,
-            @NotBlank String numeratorUnit,
-            @NotBlank String denominatorUnit,
-            String regionCode,
-            @NotNull LocalDate validFrom) {}
+            @Schema(example = "FINISH") @NotBlank String processStep,
+            @Schema(example = "FINISH_CO2_DEMO") @NotBlank String code,
+            @Schema(example = "CO2E") @Pattern(regexp = "WATER|ENERGY|CO2E") String impactType,
+            @Schema(example = "0.18") @NotNull @DecimalMin("0") BigDecimal value,
+            @Schema(example = "kg") @NotBlank String numeratorUnit,
+            @Schema(example = "kg") @NotBlank String denominatorUnit,
+            @Schema(example = "PT") String regionCode,
+            @Schema(example = "2026-01-01") @NotNull LocalDate validFrom) {}
 
     record RuleRequest(
-            @NotBlank String processStep,
-            @NotBlank String ruleCode,
-            @NotNull @DecimalMin("0") BigDecimal allowedLossRatio,
-            @Pattern(regexp = "BLOCK|FLAG") String enforcementMode,
-            @Pattern(regexp = "MASS|PIECE_COUNT") String allocationMethod,
-            @NotNull Instant validFrom) {}
+            @Schema(example = "CUT") @NotBlank String processStep,
+            @Schema(example = "CUT_LOSS_DEMO") @NotBlank String ruleCode,
+            @Schema(example = "0.12") @NotNull @DecimalMin("0") BigDecimal allowedLossRatio,
+            @Schema(example = "BLOCK") @Pattern(regexp = "BLOCK|FLAG") String enforcementMode,
+            @Schema(example = "MASS") @Pattern(regexp = "MASS|PIECE_COUNT") String allocationMethod,
+            @Schema(example = "2026-01-01T00:00:00Z") @NotNull Instant validFrom) {}
 }

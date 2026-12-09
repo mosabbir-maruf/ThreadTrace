@@ -11,6 +11,8 @@ import com.threadtrace.application.security.BrandScope;
 import com.threadtrace.application.security.BrandScopeResolver;
 import com.threadtrace.application.shared.PageResult;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
@@ -49,6 +51,7 @@ public class PartyController {
     @Operation(summary = "Register a supply-chain party")
     PartyView createParty(
             Authentication authentication,
+            @Parameter(description = "Optional brand scope UUID", example = "11111111-1111-1111-1111-111111111111")
             @RequestHeader(value = "X-Brand-Id", required = false) UUID brandId,
             @Valid @RequestBody PartyRequest request) {
         BrandScope scope = scopes.resolve(authentication, brandId);
@@ -63,18 +66,22 @@ public class PartyController {
     }
 
     @GetMapping("/parties")
+    @Operation(summary = "List parties visible in caller scope")
     PageResult<PartyView> listParties(
             Authentication authentication,
+            @Parameter(description = "Optional brand scope UUID", example = "11111111-1111-1111-1111-111111111111")
             @RequestHeader(value = "X-Brand-Id", required = false) UUID brandId,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
+            @Parameter(example = "0") @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(example = "50") @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
         return service.listParties(scopes.resolve(authentication, brandId), page, size);
     }
 
     @PostMapping("/facilities")
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Register a production facility")
     FacilityView createFacility(
             Authentication authentication,
+            @Parameter(description = "Optional brand scope UUID", example = "11111111-1111-1111-1111-111111111111")
             @RequestHeader(value = "X-Brand-Id", required = false) UUID brandId,
             @Valid @RequestBody FacilityRequest request) {
         return service.createFacility(
@@ -90,18 +97,22 @@ public class PartyController {
     }
 
     @GetMapping("/facilities")
+    @Operation(summary = "List facilities visible in caller scope")
     PageResult<FacilityView> listFacilities(
             Authentication authentication,
+            @Parameter(description = "Optional brand scope UUID", example = "11111111-1111-1111-1111-111111111111")
             @RequestHeader(value = "X-Brand-Id", required = false) UUID brandId,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
+            @Parameter(example = "0") @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(example = "50") @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
         return service.listFacilities(scopes.resolve(authentication, brandId), page, size);
     }
 
     @PostMapping("/production-lines")
     @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = "Register a production line inside a facility")
     ProductionLineView createLine(
             Authentication authentication,
+            @Parameter(description = "Optional brand scope UUID", example = "11111111-1111-1111-1111-111111111111")
             @RequestHeader(value = "X-Brand-Id", required = false) UUID brandId,
             @Valid @RequestBody ProductionLineRequest request) {
         return service.createProductionLine(
@@ -110,29 +121,34 @@ public class PartyController {
     }
 
     @GetMapping("/production-lines")
+    @Operation(summary = "List production lines visible in caller scope")
     PageResult<ProductionLineView> listLines(
             Authentication authentication,
+            @Parameter(description = "Optional brand scope UUID", example = "11111111-1111-1111-1111-111111111111")
             @RequestHeader(value = "X-Brand-Id", required = false) UUID brandId,
-            @RequestParam(defaultValue = "0") @Min(0) int page,
-            @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
+            @Parameter(example = "0") @RequestParam(defaultValue = "0") @Min(0) int page,
+            @Parameter(example = "50") @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
         return service.listProductionLines(scopes.resolve(authentication, brandId), page, size);
     }
 
     record PartyRequest(
-            @NotBlank String partyTypeCode,
-            @NotBlank String legalName,
-            @NotBlank String publicDisplayName,
-            @Pattern(regexp = "[A-Z]{2}") String countryCode,
-            String externalIdentifier) {}
+            @Schema(example = "SUPPLIER") @NotBlank String partyTypeCode,
+            @Schema(example = "Minho Garment Mill Lda") @NotBlank String legalName,
+            @Schema(example = "Minho Garment Mill") @NotBlank String publicDisplayName,
+            @Schema(example = "PT") @Pattern(regexp = "[A-Z]{2}") String countryCode,
+            @Schema(example = "SUP-PT-880") String externalIdentifier) {}
 
     record FacilityRequest(
-            @NotNull UUID partyId,
-            @NotBlank String name,
-            @Pattern(regexp = "[A-Z]{2}") String countryCode,
-            String region,
-            String city,
-            String exactAddress,
-            @Min(0) Integer workerCount) {}
+            @Schema(example = "31111111-1111-1111-1111-111111111111") @NotNull UUID partyId,
+            @Schema(example = "Porto Dye & Finishing House") @NotBlank String name,
+            @Schema(example = "PT") @Pattern(regexp = "[A-Z]{2}") String countryCode,
+            @Schema(example = "Norte") String region,
+            @Schema(example = "Porto") String city,
+            @Schema(example = "Rua Industrial 120, 4450 Porto") String exactAddress,
+            @Schema(example = "240") @Min(0) Integer workerCount) {}
 
-    record ProductionLineRequest(@NotNull UUID facilityId, @NotBlank String identifier, String name) {}
+    record ProductionLineRequest(
+            @Schema(example = "42222222-2222-2222-2222-222222222222") @NotNull UUID facilityId,
+            @Schema(example = "CUT-LINE-02") @NotBlank String identifier,
+            @Schema(example = "Automated Cutting Line 2") String name) {}
 }
