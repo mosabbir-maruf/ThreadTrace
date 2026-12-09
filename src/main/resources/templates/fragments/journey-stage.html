@@ -1,7 +1,7 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org">
 <li th:fragment="stage(item)" class="journey-stage">
-  <strong th:text="${item.processStep()}">PROCESS</strong>
-  <span><span th:text="${item.countryCode()}">PT</span> · <time th:text="${item.month()}">2026-01</time></span>
+  <span class="journey-name" th:text="${@dpp.stageLabel(item.processStep())}">Raw Material Receipt</span>
+  <span class="journey-meta"><span class="country-code" th:text="${item.countryCode()}">PT</span><time th:text="${item.month()}">2026-11</time></span>
 </li>
 </html>

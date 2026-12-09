@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/public :: shell(~{::main}, 'Passport not found')}">
-<main id="content" class="message-page">
-  <p class="eyebrow">Not found</p>
-  <h1>Passport unavailable</h1>
-  <p>No public passport was found for <strong th:text="${passportCode}">this code</strong>.</p>
+      th:replace="~{layouts/public :: shell(~{::main}, 'Passport Not Found')}">
+<main id="content" class="spec-main message-page">
+  <p class="masthead-eyebrow">Record Lookup · 404</p>
+  <h1>Passport Unavailable</h1>
+  <p>No published Digital Product Passport exists for code <strong class="mono" th:text="${passportCode}">PP-UNKNOWN</strong>.</p>
 </main>
 </html>

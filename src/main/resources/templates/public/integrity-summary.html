@@ -1,17 +1,20 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/public :: shell(~{::main}, 'Integrity · ' + ${passport.styleCode()})}">
-<main id="content" class="message-page">
-  <p class="eyebrow">Verification summary</p>
-  <h1>Passport integrity</h1>
-  <th:block th:replace="~{fragments/verification-badge :: badge(${passport.integrity().verified()})}"/>
+<main id="content" class="spec-main message-page">
+  <p class="masthead-eyebrow">Cryptographic Verification Summary</p>
+  <div class="masthead-title">
+    <h1>Passport Integrity Proof</h1>
+    <th:block th:replace="~{fragments/verification-badge :: badge(${passport.integrity().verified()})}"/>
+  </div>
   <dl class="integrity-list">
-    <div><dt>Passport</dt><dd th:text="${passport.passportCode()}">code</dd></div>
-    <div><dt>Version</dt><dd th:text="${passport.version()}">1</dd></div>
-    <div><dt>Generated</dt><dd th:text="${passport.generatedAt()}">date</dd></div>
-    <div><dt>Upstream root hash</dt><dd class="hash" th:text="${passport.integrity().upstreamRootHash()}">hash</dd></div>
+    <div><dt>Passport ID</dt><dd class="mono" th:text="${passport.passportCode()}">PP-DEMO-001</dd></div>
+    <div><dt>Style Code</dt><dd class="mono" th:text="${passport.styleCode()}">OVERSHIRT-AW26</dd></div>
+    <div><dt>Record Version</dt><dd class="mono" th:text="${'v' + passport.version()}">v1</dd></div>
+    <div><dt>Generated</dt><dd class="mono" th:text="${passport.generatedAt()}">2026-12-09T00:00:00Z</dd></div>
+    <div><dt>Upstream Root Hash</dt><dd class="hash" th:text="${passport.integrity().upstreamRootHash()}">hash</dd></div>
     <div><dt>Snapshot SHA-256</dt><dd class="hash" th:text="${passport.integrity().snapshotSha256()}">hash</dd></div>
   </dl>
-  <a class="back-link" th:href="@{'/p/' + ${passport.passportCode()}(v=${passport.version()})}">Back to passport</a>
+  <a class="back-link" th:href="@{'/p/' + ${passport.passportCode()}(v=${passport.version()})}">Return to specification</a>
 </main>
 </html>

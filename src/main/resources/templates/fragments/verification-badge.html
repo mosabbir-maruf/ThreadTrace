@@ -1,7 +1,10 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org">
 <span th:fragment="badge(verified)" class="badge" th:classappend="${verified} ? ' verified' : ' unverified'">
-  <span aria-hidden="true">●</span>
-  <span th:text="${verified} ? 'Integrity verified' : 'Verification unavailable'">Integrity verified</span>
+  <svg viewBox="0 0 12 12" width="11" height="11" aria-hidden="true">
+    <path th:if="${verified}" d="M2 6.2l2.6 2.6L10 3.2" fill="none" stroke="currentColor" stroke-width="1.8"/>
+    <path th:unless="${verified}" d="M6 2.5v4.5M6 9.2v.6" fill="none" stroke="currentColor" stroke-width="1.8"/>
+  </svg>
+  <span th:text="${verified} ? 'Verified' : 'Unverified'">Verified</span>
 </span>
 </html>

@@ -21,10 +21,10 @@ All measurements below are verbatim results captured from [`docs/evidence-report
 | **QA1 — Scale & Trace Latency** | 6-level backward + forward trace across 200k lots / 2M events (`p95 < 2000 ms`) | **`417.91 ms` p95** (`330.44 ms` avg, `478.27 ms` max, `29.99 req/s`, `800/800` checks; SQL `2.055 ms` backward / `3.018 ms` forward vs `124.486 ms` forced seq scan = `60.6x` faster) across `200,015` lots & `2,000,014` events | [`verify-qa1-scale.sh`](scripts/verify-qa1-scale.sh) |
 | **QA2 — Integrity & Claim Safety** | Block excessive cutting loss; never publish expired, overclaimed, or orphan claims | `>12%` cutting loss blocked (`HTTP 422`); expired cert claims omitted; `ORPHAN_LOT` & `OVERCLAIMED_CONTENT` flagged & excluded | [`verify-qa2-claims.sh`](scripts/verify-qa2-claims.sh) |
 | **QA3 — Audience Isolation** | Zero confidential data on public routes; cross-brand `404`; brand-to-admin `403` | **0 sentinel leaks** across 5 public endpoints; **`150/150`** cross-brand & RBAC denials (`100%`); 14/14 ArchUnit rules passing | [`verify-qa3-confidentiality.sh`](scripts/verify-qa3-confidentiality.sh) |
-| **QA4 — DB-Down Availability & Weight** | Public passport `< 40 KB` HTML+CSS, 0 external CDNs, `200`/`304` while DB down | **`9,165 bytes`** (`4,749` HTML + `4,416` CSS, `22.4%` of limit, `0` external URLs); **`37.95 ms` p95** (`11.97 ms` avg, `806.43 req/s`, `500/500` checks) with `postgres` stopped; uncached miss `503` | [`verify-qa4-db-down.sh`](scripts/verify-qa4-db-down.sh) |
+| **QA4 — DB-Down Availability & Weight** | Public passport `< 40 KB` HTML+CSS, 0 external CDNs, `200`/`304` while DB down | **`19,269 bytes`** (`8,820` HTML + `10,449` CSS, `47.0%` of limit, `0` external URLs); **`59.11 ms` p95** (`19.19 ms` avg, `509.02 req/s`, `500/500` checks) with `postgres` stopped; uncached miss `503` | [`verify-qa4-db-down.sh`](scripts/verify-qa4-db-down.sh) |
 | **QA5 — Config & Schema Extensibility** | Add claim/cert types, process steps, emission factors & passport fields with zero core edits | Dynamic `QA5_LASER_*` + `2.5 MJ/kg` factor rolled up `{"totals":{"ENERGY":25.000000000},"perPiece":{"ENERGY":2.500000000}}`; `PassportSectionContributor` tested | [`verify-qa5-adaptability.sh`](scripts/verify-qa5-adaptability.sh) |
 | **Stack Memory Footprint** | Stay well inside 8 GB host RAM budget | **`546.1 MiB` total** (`app` `336.8 MiB`, `postgres` `189.8 MiB`, `redis` `19.5 MiB`) | [`evidence-report.md`](docs/evidence-report.md) |
-| **Automated Test Suite** | Unit + ArchUnit + Testcontainers (PostgreSQL 17, Redis 7.4) | **`55/55` passed** (`0` failed, `0` errors, `0` skipped) | [`pom.xml`](pom.xml) |
+| **Automated Test Suite** | Unit + ArchUnit + Testcontainers (PostgreSQL 17, Redis 7.4) | **`57/57` passed** (`0` failed, `0` errors, `0` skipped) | [`pom.xml`](pom.xml) |
 
 ---
 
@@ -129,7 +129,7 @@ flowchart LR
 ## Running Tests, QA Benchmarks & Optional Profiles
 
 ### 1. Automated Unit, Architecture & Testcontainers Suite
-CI runs `mvn -B -ntp test` via [`.github/workflows/ci.yml`](.github/workflows/ci.yml). With Docker only (no local JDK/Maven), run the full 55-test suite using the Eclipse Temurin Maven image:
+CI runs `mvn -B -ntp test` via [`.github/workflows/ci.yml`](.github/workflows/ci.yml). With Docker only (no local JDK/Maven), run the full 57-test suite using the Eclipse Temurin Maven image:
 ```bash
 docker run --rm \
   -v /var/run/docker.sock:/var/run/docker.sock \

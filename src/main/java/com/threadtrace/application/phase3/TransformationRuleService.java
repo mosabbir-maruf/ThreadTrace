@@ -89,6 +89,12 @@ public class TransformationRuleService implements EventRuleEngine {
                 .map(link -> new AllocationStrategy.AllocationTarget(link.lotId(), link.massKg(), link.pieceCount()))
                 .toList();
         AllocationStrategy strategy = strategy(rule.allocationMethod(), targets);
+        BigDecimal inputMass = mass(command.links(), "INPUT");
+        BigDecimal outputMass = mass(command.links(), "OUTPUT");
+        // Process loss cannot concentrate certified material above the input fraction; gain cannot fabricate claims.
+        BigDecimal conservationRatio = inputMass.signum() > 0 && outputMass.compareTo(inputMass) < 0
+                ? outputMass.divide(inputMass, 12, RoundingMode.HALF_UP)
+                : BigDecimal.ONE;
         Map<String, ClaimLedgerRow> grouped = new HashMap<>();
         for (ClaimLedgerRow row : repository.claims(inputs)) {
             String key = row.claimType() + "|" + row.provenanceLotId() + "|" + row.certificateId();
@@ -106,17 +112,22 @@ public class TransformationRuleService implements EventRuleEngine {
                             Math.max(left.version(), right.version()),
                             left.eligible() && right.eligible()));
         }
-        grouped.values().forEach(claim -> strategy.allocate(claim.quantity(), targets, 9)
-                .forEach((lotId, amount) -> repository.insertClaim(new ClaimLedgerRow(
-                        lotId,
-                        claim.claimType(),
-                        claim.provenanceLotId(),
-                        claim.certificateId(),
-                        amount,
-                        claim.unitCode(),
-                        claim.validUntil(),
-                        claim.version() + 1,
-                        claim.eligible() && !claim.validUntil().isBefore(LocalDate.now())))));
+        grouped.values().forEach(claim -> {
+            BigDecimal survivingQuantity = claim.quantity()
+                    .multiply(conservationRatio)
+                    .setScale(9, RoundingMode.HALF_UP);
+            strategy.allocate(survivingQuantity, targets, 9)
+                    .forEach((lotId, amount) -> repository.insertClaim(new ClaimLedgerRow(
+                            lotId,
+                            claim.claimType(),
+                            claim.provenanceLotId(),
+                            claim.certificateId(),
+                            amount,
+                            claim.unitCode(),
+                            claim.validUntil(),
+                            claim.version() + 1,
+                            claim.eligible() && !claim.validUntil().isBefore(LocalDate.now()))));
+        });
     }
 
     private void rollUpImpacts(UUID eventId, RecordEventCommand command) {

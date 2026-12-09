@@ -352,26 +352,64 @@ public class JdbcPassportRepository implements PassportRepository {
     }
 
     private List<JourneyStage> journey(List<UUID> lots) {
-        List<JourneyStage> result = new ArrayList<>();
+        Map<JourneyStage, StageMeta> ordered = new LinkedHashMap<>();
         for (UUID lot : lots) {
-            result.addAll(jdbc.query(
+            jdbc.query(
                     """
-                    select distinct e.process_step_code,p.country_code,
-                           to_char(e.occurred_at at time zone 'UTC','YYYY-MM') as stage_month
+                    select e.process_step_code,
+                           p.country_code,
+                           to_char(e.occurred_at at time zone 'UTC','YYYY-MM') as stage_month,
+                           min(e.occurred_at) as first_occurred_at,
+                           coalesce(s.sequence_hint, 999) as sequence_hint
                     from app.event_lot_links l
                     join app.lot_events e on e.id=l.event_id
                     join app.lots x on x.id=l.lot_id
                     join app.parties p on p.id=x.owner_party_id
+                    left join app.config_process_steps s on s.code=e.process_step_code
                     where l.lot_id=?
+                    group by e.process_step_code,p.country_code,stage_month,s.sequence_hint
                     """,
-                    (rs, row) -> new JourneyStage(rs.getString(1), rs.getString(2), rs.getString(3)),
-                    lot));
+                    (rs, row) -> {
+                        var stage = new JourneyStage(rs.getString(1), rs.getString(2), rs.getString(3));
+                        var meta = new StageMeta(
+                                rs.getTimestamp(4).toInstant(),
+                                rs.getInt(5),
+                                pipelineRank(rs.getString(1)));
+                        ordered.merge(stage, meta, (left, right) -> new StageMeta(
+                                left.firstOccurredAt().isBefore(right.firstOccurredAt())
+                                        ? left.firstOccurredAt()
+                                        : right.firstOccurredAt(),
+                                Math.min(left.sequenceHint(), right.sequenceHint()),
+                                Math.min(left.pipelineRank(), right.pipelineRank())));
+                        return stage;
+                    },
+                    lot);
         }
-        return result.stream()
-                .distinct()
-                .sorted(Comparator.comparing(JourneyStage::month).thenComparing(JourneyStage::processStep))
+        return ordered.entrySet().stream()
+                .sorted(Comparator.<Map.Entry<JourneyStage, StageMeta>, Instant>comparing(
+                                e -> e.getValue().firstOccurredAt())
+                        .thenComparingInt(e -> e.getValue().sequenceHint())
+                        .thenComparingInt(e -> e.getValue().pipelineRank())
+                        .thenComparing(e -> e.getKey().processStep())
+                        .thenComparing(e -> e.getKey().countryCode()))
+                .map(Map.Entry::getKey)
                 .toList();
     }
+
+    private static int pipelineRank(String step) {
+        return switch (step) {
+            case "RECEIVE" -> 10;
+            case "CUT" -> 20;
+            case "SEW" -> 30;
+            case "WASH_DYE" -> 40;
+            case "FINISH" -> 50;
+            case "PACK" -> 60;
+            case "SHIP" -> 70;
+            default -> 999;
+        };
+    }
+
+    private record StageMeta(Instant firstOccurredAt, int sequenceHint, int pipelineRank) {}
 
     private List<BuildClaim> claims(
             Shipment shipment, boolean orphan, boolean overclaimed, boolean blocking) {

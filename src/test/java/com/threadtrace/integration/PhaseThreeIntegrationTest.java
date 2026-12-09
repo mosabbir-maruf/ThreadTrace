@@ -259,6 +259,61 @@ class PhaseThreeIntegrationTest {
                 .andExpect(jsonPath("$.id").value(certificate.toString()));
     }
 
+    @Test
+    void cuttingLossScalesCertifiedClaimProportionallyWithoutInflation() {
+        LotDraft fabric = lot(sourceParty, "FABRIC-80", "100");
+        receive(brandA, fabric);
+        UUID certificate = certificate(brandA, fabric.id(), LocalDate.now().plusDays(90));
+        phaseThree.insertClaim(new ClaimLedgerRow(
+                fabric.id(),
+                "RECYCLED_CONTENT",
+                fabric.id(),
+                certificate,
+                new BigDecimal("80"),
+                "kg",
+                LocalDate.now().plusDays(90),
+                1,
+                true));
+
+        LotDraft cutBody = lot(sourceParty, "CUT-BODY", "56");
+        LotDraft cutSleeve = lot(sourceParty, "CUT-SLEEVE", "38");
+        transform(
+                brandA,
+                "CUT",
+                List.of(cutBody, cutSleeve),
+                List.of(link(fabric, "INPUT"), link(cutBody, "OUTPUT"), link(cutSleeve, "OUTPUT")),
+                List.of(edge(fabric, cutBody, "56"), edge(fabric, cutSleeve, "38")),
+                Map.of());
+
+        List<ClaimLedgerRow> cutClaims = phaseThree.claims(List.of(cutBody.id(), cutSleeve.id()));
+        BigDecimal totalSurviving = cutClaims.stream()
+                .map(ClaimLedgerRow::quantity)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertThat(totalSurviving).isEqualByComparingTo("75.2");
+        assertThat(cutClaims)
+                .extracting(ClaimLedgerRow::quantity)
+                .satisfiesExactlyInAnyOrder(
+                        body -> assertThat(body).isEqualByComparingTo("44.8"),
+                        sleeve -> assertThat(sleeve).isEqualByComparingTo("30.4"));
+
+        LotDraft sewn = lot(sourceParty, "SEWN-OVERCLAIM", "94");
+        transform(
+                brandA,
+                "SEW",
+                List.of(sewn),
+                List.of(link(cutBody, "INPUT"), link(cutSleeve, "INPUT"), link(sewn, "OUTPUT")),
+                List.of(edge(cutBody, sewn, "56"), edge(cutSleeve, sewn, "38")),
+                Map.of("claimType", "RECYCLED_CONTENT", "claimedPercent", 85));
+
+        assertThat(phaseThree.claims(List.of(sewn.id())))
+                .singleElement()
+                .extracting(ClaimLedgerRow::quantity)
+                .satisfies(qty -> assertThat(qty).isEqualByComparingTo("75.2"));
+        assertThat(phaseThree.findings(BrandScope.brand(brandA), "OVERCLAIMED_CONTENT", null, 0, 10)
+                        .totalElements())
+                .isEqualTo(1);
+    }
+
     private UUID certificate(UUID brand, UUID lot, LocalDate validTo) {
         return phaseThree.insertCertificate(
                 brand,

@@ -4,18 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title th:text="${title}">ThreadTrace passport</title>
+  <title th:text="${title}">ThreadTrace DPP</title>
   <link rel="stylesheet" href="/css/public-passport.css">
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to passport</a>
-<header class="site-header">
-  <a class="wordmark" href="/" aria-label="ThreadTrace">THREAD / TRACE</a>
-  <span>Digital product passport</span>
+<header class="utility-bar">
+  <span class="brand-mark">THREADTRACE <span>// EU DPP RECORD</span></span>
+  <span class="doc-tag">DIGITAL PRODUCT PASSPORT</span>
 </header>
 <th:block th:replace="${content}"/>
-<footer>
-  <p>Evidence-backed product information. Historical versions remain available as published.</p>
+<footer class="spec-footer">
+  <p>Archival garment specification · Cryptographically hashed provenance · Historical snapshots preserved verbatim.</p>
 </footer>
 </body>
 </html>

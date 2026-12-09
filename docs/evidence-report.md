@@ -8,13 +8,13 @@ All measurements below were captured from real executions inside Docker (`maven:
 
 Command: `mvn -B -ntp test` (executed in Docker against Testcontainers PostgreSQL 17 and Redis 7.4):
 
-- **Total tests:** **55 passed**, **0 failed**, **0 errors**, **0 skipped**.
+- **Total tests:** **57 passed**, **0 failed**, **0 errors**, **0 skipped**.
 - **Suites included:**
   - `ArchitectureTest` (14 ArchUnit rules — domain purity, layer direction, cycle-free slices, public DTO/controller isolation)
   - `InfrastructureSmokeTest` (1)
   - `PhaseTwoIntegrationTest` (6)
-  - `PhaseThreeIntegrationTest` (5)
-  - `PhaseFourIntegrationTest` (4 — including real `POSTGRES.stop()` survival, `< 40 KB` page weight, sentinel isolation, QA5 extension)
+  - `PhaseThreeIntegrationTest` (6 — including proportional claim scaling under cutting loss)
+  - `PhaseFourIntegrationTest` (5 — including real `POSTGRES.stop()` survival, `< 40 KB` page weight, sentinel isolation, chronological journey & HTML formatting, QA5 extension)
   - `PhaseFiveIntegrationTest` (3 — Spring Batch 6 CSV/XLSX imports, formula-safe rejection CSV, portal RBAC/CSRF/SVG DAG)
   - Unit tests (`22` across domain State/Strategy/Composite/Visitor, `CanonicalJsonTest`, `PassportBuilderTest`, `CachingPassportProxyTest`, `PublicPassportControllerTest`, `CuttingCsvAdapterTest`, `PackingListExcelAdapterTest`, `CsvRejectionReportFormatterTest`, `LocalDocumentStorageAdapterTest`, `MinioDocumentStorageAdapterTest`)
 
@@ -88,7 +88,7 @@ Executed via `./scripts/verify-qa3-confidentiality.sh` + `k6/cross-brand-denial.
 
 Executed via `./scripts/verify-qa4-db-down.sh` + `k6/public-passport.js`:
 
-- **Page weight:** HTML `4,749 bytes` + CSS `4,416 bytes` = **`9,165 bytes`** (< `40,960` bytes limit; `0` external `http://`/`https://` URLs).
+- **Page weight:** HTML `8,820 bytes` + CSS `10,449 bytes` = **`19,269 bytes`** (< `40,960` bytes limit; `0` external `http://`/`https://` URLs).
 - **With `threadtrace-postgres-1` explicitly stopped (`docker compose stop postgres`):**
   - `GET /p/PP-DEMO-001` -> **HTTP `200`**
   - `GET /p/PP-DEMO-001.json` -> **HTTP `200`**
@@ -100,9 +100,9 @@ Executed via `./scripts/verify-qa4-db-down.sh` + `k6/public-passport.js`:
 
 ```text
      checks.........................: 100.00% 500 out of 500
-   ✓ http_req_duration..............: avg=11.97ms min=593.41µs med=6.52ms  max=86.81ms  p(90)=29.05ms p(95)=37.95ms
+   ✓ http_req_duration..............: avg=19.19ms min=603.66µs med=10.21ms max=114.28ms p(90)=49.07ms p(95)=59.11ms
    ✓ http_req_failed................: 0.00%   0 out of 300
-     http_reqs......................: 300     806.427134/s
+     http_reqs......................: 300     509.021415/s
 ```
 
 ---

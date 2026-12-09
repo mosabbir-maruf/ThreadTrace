@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import org.springframework.http.MediaType;
 
 import com.threadtrace.application.lot.LotEventApplicationService;
+import com.threadtrace.application.lot.LotModels.Edge;
 import com.threadtrace.application.lot.LotModels.LotDraft;
 import com.threadtrace.application.lot.LotModels.LotLink;
 import com.threadtrace.application.lot.LotModels.RecordEventCommand;
@@ -24,6 +25,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -257,6 +259,103 @@ class PhaseFourIntegrationTest {
 
     @Test
     @Order(4)
+    void journeyOrdersChronologicallyAndFormatsPublicHtmlCleanly() throws Exception {
+        UUID facility = insertFacility(party);
+        Instant start = Instant.parse("2026-11-05T09:00:00Z");
+        UUID fabId = UUID.randomUUID();
+        UUID cutId = UUID.randomUUID();
+        UUID sewId = UUID.randomUUID();
+        UUID dyeId = UUID.randomUUID();
+        UUID finId = UUID.randomUUID();
+        UUID packId = UUID.randomUUID();
+        UUID shipId = UUID.randomUUID();
+
+        Map<String, Object> attrs = Map.of("fibreComposition", Map.of("Recycled cotton", 80, "Organic cotton", 20));
+        recordStage("RECEIVE", start, facility, fabId, null, "100", attrs);
+        UUID cert = phaseThree.insertCertificate(
+                brandA, "GRS", "Verifier", "GRS-CHRON-" + UUID.randomUUID(),
+                LocalDate.now().minusMonths(1), LocalDate.now().plusMonths(6),
+                "evidence/key", "b".repeat(64), Map.of(), null, fabId);
+        phaseThree.insertClaim(new ClaimLedgerRow(
+                fabId, "RECYCLED_CONTENT", fabId, cert, new BigDecimal("80"),
+                "kg", LocalDate.now().plusMonths(6), 1, true));
+
+        recordStage("CUT", start.plus(1, ChronoUnit.DAYS), facility, cutId, fabId, "94", attrs);
+        recordStage("SEW", start.plus(2, ChronoUnit.DAYS), facility, sewId, cutId, "94", attrs);
+        recordStage("WASH_DYE", start.plus(3, ChronoUnit.DAYS), facility, dyeId, sewId, "94", attrs);
+        recordStage("FINISH", start.plus(4, ChronoUnit.DAYS), facility, finId, dyeId, "94", attrs);
+        recordStage("PACK", start.plus(5, ChronoUnit.DAYS), facility, packId, finId, "94", attrs);
+        recordStage("SHIP", start.plus(6, ChronoUnit.DAYS), facility, shipId, packId, "94", attrs);
+
+        String chronCode = "CHRON-" + UUID.randomUUID();
+        passports.generate(
+                BrandScope.allBrandsAuditor(),
+                UUID.randomUUID(),
+                new GeneratePassportCommand(brandA, chronCode, "OVERSHIRT-AW26", shipId));
+
+        String json = mvc.perform(get("/p/{code}.json", chronCode))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        assertThat(json).containsSubsequence(
+                "\"processStep\":\"RECEIVE\"",
+                "\"processStep\":\"CUT\"",
+                "\"processStep\":\"SEW\"",
+                "\"processStep\":\"WASH_DYE\"",
+                "\"processStep\":\"FINISH\"",
+                "\"processStep\":\"PACK\"",
+                "\"processStep\":\"SHIP\"");
+
+        byte[] htmlBytes = mvc.perform(get("/p/{code}", chronCode))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsByteArray();
+        byte[] cssBytes = java.nio.file.Files.readAllBytes(
+                java.nio.file.Path.of("src/main/resources/static/css/public-passport.css"));
+        assertThat(htmlBytes.length + cssBytes.length).isLessThan(40 * 1024);
+
+        String html = new String(htmlBytes, StandardCharsets.UTF_8);
+        assertThat(html)
+                .contains("80.0%")
+                .doesNotContain("85.106383")
+                .doesNotContain(shipId.toString())
+                .contains("SHP-")
+                .containsSubsequence(
+                        "Raw Material Receipt",
+                        "Cutting",
+                        "Sewing",
+                        "Wash &amp; Dye",
+                        "Finishing",
+                        "Packing",
+                        "Shipment")
+                .doesNotContain("http://")
+                .doesNotContain("https://");
+    }
+
+    private void recordStage(
+            String step, Instant at, UUID facility, UUID outId, UUID inId, String massKg, Map<String, Object> attrs) {
+        BigDecimal mass = new BigDecimal(massKg);
+        String inMass = step.equals("CUT") ? "100" : massKg;
+        LotDraft draft = new LotDraft(
+                outId, step + "-" + outId, "GARMENT", party, facility, mass, "kg", mass, 10, null, null, attrs);
+        List<LotLink> links = inId == null
+                ? List.of(new LotLink(outId, "OUTPUT", mass, "kg", mass, 10))
+                : List.of(
+                        new LotLink(inId, "INPUT", new BigDecimal(inMass), "kg", new BigDecimal(inMass), 10),
+                        new LotLink(outId, "OUTPUT", mass, "kg", mass, 10));
+        List<Edge> edges = inId == null
+                ? List.of()
+                : List.of(new Edge(inId, outId, mass, "kg", mass, 10, BigDecimal.ONE));
+        lotEvents.record(
+                BrandScope.allBrandsAuditor(),
+                UUID.randomUUID(),
+                new RecordEventCommand(brandA, step, step, at, facility, null, null, List.of(draft), links, edges, Map.of()));
+    }
+
+    @Test
+    @Order(5)
     void publicCacheSurvivesRealDatabaseShutdownIncludingNotModified() throws Exception {
         var warm = mvc.perform(get("/p/{code}.json", code)).andExpect(status().isOk()).andReturn();
         String etag = warm.getResponse().getHeader("ETag");
