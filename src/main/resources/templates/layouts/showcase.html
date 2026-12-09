@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
   <title th:text="${title}">ThreadTrace</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/css/showcase.css">
 </head>
 <body>
@@ -152,23 +153,21 @@
     let lockedId = '';
     let lockUntil = 0;
 
+    const allHeadings = document.querySelectorAll('.section h2[id], .section h3[id]');
+    allHeadings.forEach(h => {
+      const link = document.createElement('a');
+      link.href = '#' + h.id;
+      link.textContent = h.textContent.trim();
+      link.className = h.tagName.toLowerCase() === 'h2' ? 'toc-sub toc-h2' : 'toc-sub toc-h3';
+      toc.appendChild(link);
+    });
+
     const activate = (sectionId, headingId) => {
       const sec = document.getElementById(sectionId);
       if (!sec) return;
       if (!headingId) {
         const firstHeading = sec.querySelector('h2[id], h3[id]');
         if (firstHeading) headingId = firstHeading.id;
-      }
-      if (sectionId !== currentSectionId) {
-        currentSectionId = sectionId;
-        toc.innerHTML = '';
-        sec.querySelectorAll('h2[id], h3[id]').forEach(h => {
-          const link = document.createElement('a');
-          link.href = '#' + h.id;
-          link.textContent = h.textContent.trim();
-          link.className = h.tagName.toLowerCase() === 'h2' ? 'toc-sub toc-h2' : 'toc-sub toc-h3';
-          toc.appendChild(link);
-        });
       }
       toc.querySelectorAll('a').forEach(a => {
         const href = a.getAttribute('href') || '';

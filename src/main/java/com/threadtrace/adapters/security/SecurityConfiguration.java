@@ -29,6 +29,8 @@ public class SecurityConfiguration {
                         "/go/**",
                         "/p/**",
                         "/css/**",
+                        "/favicon.svg",
+                        "/favicon.ico",
                         "/actuator/health/**")
                 .authorizeHttpRequests(authorize -> authorize.anyRequest().permitAll())
                 .sessionManagement(session -> session.sessionCreationPolicy(STATELESS))

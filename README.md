@@ -1,16 +1,31 @@
+<div align="center">
+
+<img src="src/main/resources/static/favicon.svg" width="64" height="64" alt="ThreadTrace logo" />
+
 # ThreadTrace
 
-![Java 21](https://img.shields.io/badge/Java-21-007396?style=flat-square&logo=openjdk&logoColor=white)
-![Spring Boot 4.0.10](https://img.shields.io/badge/Spring%20Boot-4.0.10-6DB33F?style=flat-square&logo=springboot&logoColor=white)
-![PostgreSQL 17](https://img.shields.io/badge/PostgreSQL-17-4169E1?style=flat-square&logo=postgresql&logoColor=white)
-![Redis 7.4](https://img.shields.io/badge/Redis-7.4-DC382D?style=flat-square&logo=redis&logoColor=white)
-![Spring Batch 6.0.6](https://img.shields.io/badge/Spring%20Batch-6.0.6-6DB33F?style=flat-square&logo=spring&logoColor=white)
-![Thymeleaf](https://img.shields.io/badge/Thymeleaf-SSR-005F0F?style=flat-square&logo=thymeleaf&logoColor=white)
-![Docker Compose](https://img.shields.io/badge/Docker%20Compose-3%20Services-2496ED?style=flat-square&logo=docker&logoColor=white)
+**Garment Supply-Chain DAG Traceability &amp; Digital Product Passports.**
 
-ThreadTrace is an apparel supply-chain traceability and Digital Product Passport platform built on PostgreSQL DAG lineage, SHA-256 event hash chains, and strict mass-balance enforcement. It publishes immutable, versioned consumer passports backed by Redis and Caffeine so public QR pages stay sub-40 KB and 100% available even when PostgreSQL is offline, while isolating confidential supplier commercial data at compile and test time.
+[![by Mosabbir Maruf](https://img.shields.io/badge/by-Mosabbir%20Maruf-4A4A4A?style=flat)](https://github.com/mosabbir-maruf)
+[![language Java 21](https://img.shields.io/badge/language-Java%2021-ED8B00?style=flat&logo=openjdk&logoColor=white)](https://www.java.com/)
+[![framework Spring Boot 4.0.10](https://img.shields.io/badge/framework-Spring%20Boot%204.0.10-6DB33F?style=flat&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
+[![batch Spring Batch 6.0.6](https://img.shields.io/badge/batch-Spring%20Batch%206.0.6-6DB33F?style=flat&logo=spring&logoColor=white)](https://spring.io/projects/spring-batch)
+[![ui Thymeleaf](https://img.shields.io/badge/ui-Thymeleaf-005F0F?style=flat&logo=thymeleaf&logoColor=white)](https://www.thymeleaf.org/)
+<br />
+[![db PostgreSQL 17](https://img.shields.io/badge/db-PostgreSQL%2017-4169E1?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![cache Redis 7.4](https://img.shields.io/badge/cache-Redis%207.4-DC382D?style=flat&logo=redis&logoColor=white)](https://redis.io/)
+[![runtime Docker Compose](https://img.shields.io/badge/runtime-Docker%20Compose-2496ED?style=flat&logo=docker&logoColor=white)](https://docs.docker.com/compose/)
+[![test Testcontainers](https://img.shields.io/badge/test-Testcontainers%20%2B%20ArchUnit-2B6CB0?style=flat)](https://testcontainers.com/)
+[![load Grafana k6](https://img.shields.io/badge/load-Grafana%20k6-7D64FF?style=flat&logo=k6&logoColor=white)](https://k6.io/)
+<br />
+[![ci GitHub Actions](https://img.shields.io/badge/ci-GitHub%20Actions-2088FF?style=flat&logo=githubactions&logoColor=white)](https://github.com/features/actions)
+[![license MIT](https://img.shields.io/badge/license-MIT-C53030?style=flat)](LICENSE)
 
----
+</div>
+
+## Overview
+
+ThreadTrace is an apparel supply-chain traceability and Digital Product Passport platform built on PostgreSQL DAG lineage (`app.lot_edges`), immutable SHA-256 event hash chains (`app.lot_event_chain`), proportional mass-balance claim conservation, and Spring Batch 6 factory imports. It publishes versioned consumer passports backed by Redis and Caffeine so public QR pages stay sub-40 KB and 100% available even when PostgreSQL is offline, while isolating confidential supplier commercial data at compile and test time via unrelated audience DTOs and 14 ArchUnit fitness rules.
 
 ## Quality Attributes & Benchmark Scorecard
 
@@ -21,7 +36,7 @@ All measurements below are verbatim results captured from [`docs/evidence-report
 | **QA1 — Scale & Trace Latency** | 6-level backward + forward trace across 200k lots / 2M events (`p95 < 2000 ms`) | **`417.91 ms` p95** (`330.44 ms` avg, `478.27 ms` max, `29.99 req/s`, `800/800` checks; SQL `2.055 ms` backward / `3.018 ms` forward vs `124.486 ms` forced seq scan = `60.6x` faster) across `200,015` lots & `2,000,014` events | [`verify-qa1-scale.sh`](scripts/verify-qa1-scale.sh) |
 | **QA2 — Integrity & Claim Safety** | Block excessive cutting loss; never publish expired, overclaimed, or orphan claims | `>12%` cutting loss blocked (`HTTP 422`); expired cert claims omitted; `ORPHAN_LOT` & `OVERCLAIMED_CONTENT` flagged & excluded | [`verify-qa2-claims.sh`](scripts/verify-qa2-claims.sh) |
 | **QA3 — Audience Isolation** | Zero confidential data on public routes; cross-brand `404`; brand-to-admin `403` | **0 sentinel leaks** across 5 public endpoints; **`150/150`** cross-brand & RBAC denials (`100%`); 14/14 ArchUnit rules passing | [`verify-qa3-confidentiality.sh`](scripts/verify-qa3-confidentiality.sh) |
-| **QA4 — DB-Down Availability & Weight** | Public passport `< 40 KB` HTML+CSS, 0 external CDNs, `200`/`304` while DB down | **`29,108 bytes`** (`13,715` HTML + `15,393` CSS, `71.1%` of limit, `0` external URLs); **`109.2 ms` p95** (`28.07 ms` avg, `350.14 req/s`, `500/500` checks) with `postgres` stopped; uncached miss `503` | [`verify-qa4-db-down.sh`](scripts/verify-qa4-db-down.sh) |
+| **QA4 — DB-Down Availability & Weight** | Public passport `< 40 KB` HTML+CSS, 0 external CDNs, `200`/`304` while DB down | **`29,169 bytes`** (`13,776` HTML + `15,393` CSS, `71.2%` of limit, `0` external URLs); **`109.2 ms` p95** (`28.07 ms` avg, `350.14 req/s`, `500/500` checks) with `postgres` stopped; uncached miss `503` | [`verify-qa4-db-down.sh`](scripts/verify-qa4-db-down.sh) |
 | **QA5 — Config & Schema Extensibility** | Add claim/cert types, process steps, emission factors & passport fields with zero core edits | Dynamic `QA5_LASER_*` + `2.5 MJ/kg` factor rolled up `{"totals":{"ENERGY":25.000000000},"perPiece":{"ENERGY":2.500000000}}`; `PassportSectionContributor` tested | [`verify-qa5-adaptability.sh`](scripts/verify-qa5-adaptability.sh) |
 | **Stack Memory Footprint** | Stay well inside 8 GB host RAM budget | **`546.1 MiB` total** (`app` `336.8 MiB`, `postgres` `189.8 MiB`, `redis` `19.5 MiB`) | [`evidence-report.md`](docs/evidence-report.md) |
 | **Automated Test Suite** | Unit + ArchUnit + Testcontainers (PostgreSQL 17, Redis 7.4) | **`57/57` passed** (`0` failed, `0` errors, `0` skipped) | [`pom.xml`](pom.xml) |
@@ -85,7 +100,7 @@ All seeded accounts use the password **`threadtrace-demo`**.
 
 ---
 
-## Architecture & Design Patterns at a Glance
+## Architecture
 
 ```mermaid
 flowchart LR

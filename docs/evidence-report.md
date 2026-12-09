@@ -88,7 +88,7 @@ Executed via `./scripts/verify-qa3-confidentiality.sh` + `k6/cross-brand-denial.
 
 Executed via `./scripts/verify-qa4-db-down.sh` + `k6/public-passport.js`:
 
-- **Page weight:** HTML `13,715 bytes` + CSS `15,393 bytes` = **`29,108 bytes`** (< `40,960` bytes limit; `0` external `http://`/`https://` URLs).
+- **Page weight:** HTML `13,776 bytes` + CSS `15,393 bytes` = **`29,169 bytes`** (< `40,960` bytes limit; `0` external `http://`/`https://` URLs).
 - **With `threadtrace-postgres-1` explicitly stopped (`docker compose stop postgres`):**
   - `GET /p/PP-DEMO-001` -> **HTTP `200`**
   - `GET /p/PP-DEMO-001.json` -> **HTTP `200`**
