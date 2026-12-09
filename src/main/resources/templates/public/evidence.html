@@ -131,7 +131,7 @@
         <table>
           <thead><tr><th>Check / Endpoint</th><th>Condition</th><th>Observed Outcome</th></tr></thead>
           <tbody>
-          <tr><td>Uncompressed HTML + CSS weight (<code>/p/PP-DEMO-001</code>)</td><td>No external CDNs or external <code>http(s)://</code> links</td><td class="mono"><strong>13,715 B HTML + 15,272 B CSS = 28,987 B</strong> (70.8% of 40,960 B)</td></tr>
+          <tr><td>Uncompressed HTML + CSS weight (<code>/p/PP-DEMO-001</code>)</td><td>No external CDNs or external <code>http(s)://</code> links</td><td class="mono"><strong>13,715 B HTML + 15,393 B CSS = 29,108 B</strong> (71.1% of 40,960 B)</td></tr>
           <tr><td><code>GET /p/PP-DEMO-001</code>, <code>.json</code>, <code>/qr</code>, <code>/qr.svg</code>, <code>/integrity</code></td><td><strong>PostgreSQL container stopped</strong></td><td><span class="tag tag-ok">HTTP 200 OK</span></td></tr>
           <tr><td><code>If-None-Match</code> conditional request</td><td><strong>PostgreSQL container stopped</strong></td><td><span class="tag tag-ok">HTTP 304 Not Modified</span></td></tr>
           <tr><td>Uncached lookup (<code>/p/CACHE-MISS-WHILE-DB-DOWN.json</code>)</td><td><strong>PostgreSQL container stopped</strong></td><td><span class="tag tag-amber">HTTP 503 RFC 9457</span></td></tr>

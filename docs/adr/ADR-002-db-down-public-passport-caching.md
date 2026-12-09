@@ -28,7 +28,7 @@ Adopt **Option 1** (`CachingPassportProxy`, `RedisPublicPassportCacheStore`, `Pu
 
 Executed via `./scripts/verify-qa4-db-down.sh` (`docker compose stop postgres`):
 
-- **Uncompressed page weight:** HTML `13,715 bytes` + CSS `15,272 bytes` = **`28,987 bytes`** (`70.8%` of 40,960-byte limit; `0` `http://`/`https://` links).
+- **Uncompressed page weight:** HTML `13,715 bytes` + CSS `15,393 bytes` = **`29,108 bytes`** (`71.1%` of 40,960-byte limit; `0` `http://`/`https://` links).
 - **PostgreSQL stopped (`threadtrace-postgres-1 Stopped`):**
   - `/p/PP-DEMO-001`, `/p/PP-DEMO-001.json`, `/p/PP-DEMO-001/qr`, `/p/PP-DEMO-001/qr.svg`, `/p/PP-DEMO-001/integrity`: all **HTTP `200`**.
   - `If-None-Match` with cached `ETag`: **HTTP `304 Not Modified`**.
