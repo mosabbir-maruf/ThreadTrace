@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="shell(content, title, sub)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title th:text="${title}">ThreadTrace</title>
+  <link rel="stylesheet" href="/css/showcase.css">
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to content</a>
+<header class="topbar">
+  <div class="topbar-left">
+    <a class="wordmark" th:href="@{/}">
+      <span>threadtrace</span>
+      <span class="wordmark-sep">/</span>
+      <span class="wordmark-sub" th:text="${sub}">hub</span>
+    </a>
+    <span class="topbar-status"><span class="dot" aria-hidden="true"></span><span>all systems nominal</span></span>
+  </div>
+  <nav class="topbar-right" aria-label="Primary navigation">
+    <a class="nav-link" th:classappend="${publicNav == 'hub'} ? ' active' : ''" th:href="@{/}">hub</a>
+    <a class="nav-link" th:href="@{/p/PP-DEMO-001}">passport</a>
+    <a class="nav-link" th:classappend="${publicNav == 'evidence'} ? ' active' : ''" th:href="@{/evidence}">evidence</a>
+    <a class="nav-link" th:classappend="${publicNav == 'docs'} ? ' active' : ''" th:href="@{/docs}">docs</a>
+    <a class="nav-link" th:href="@{/brand/lots}">portal</a>
+    <span class="clock" th:text="${renderedAt}">2026-12-09 UTC</span>
+  </nav>
+</header>
+<th:block th:replace="${content}"/>
+</body>
+</html>

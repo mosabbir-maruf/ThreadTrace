@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/showcase :: shell(~{::#content}, 'ThreadTrace · QA Evidence Report', 'evidence')}">
+<div id="content" class="doc-layout">
+  <aside class="doc-sidebar" aria-label="Evidence sections">
+    <div class="doc-sidebar-label">Verification Suites</div>
+    <nav>
+      <a href="#overview">overview &amp; scorecard</a>
+      <a href="#tests">automated test suite</a>
+      <a href="#qa1">qa1 · 200k scale &amp; sql</a>
+      <a href="#qa2">qa2 · claims &amp; balance</a>
+      <a href="#qa3">qa3 · audience isolation</a>
+      <a href="#qa4">qa4 · db-down &amp; weight</a>
+      <a href="#qa5">qa5 · runtime extensibility</a>
+      <a href="#footprint">docker footprint &amp; logs</a>
+    </nav>
+  </aside>
+
+  <main class="doc-content">
+    <header class="page-hdr" id="overview">
+      <div>
+        <h1 class="page-title">QA Evidence &amp; <span>Benchmarks</span></h1>
+        <p class="page-sub">Measured verification results captured inside Docker across Maven/Testcontainers, PostgreSQL 17, Redis 7.4, and Grafana k6.</p>
+      </div>
+      <div class="page-meta">
+        <div class="meta-line">Live JVM: <b th:text="${'Java ' + javaVersion + ' · ' + cpuCount + ' cores'}">Java 21</b></div>
+        <div class="meta-line">Heap: <b th:text="${heapUsedMb + ' / ' + heapMaxMb + ' MiB'}">128 / 512 MiB</b> · Uptime: <b th:text="${uptimeSec + 's'}">10s</b></div>
+      </div>
+    </header>
+
+    <details class="mobile-jump">
+      <summary>Jump to section</summary>
+      <nav>
+        <a href="#tests">tests</a>
+        <a href="#qa1">qa1</a>
+        <a href="#qa2">qa2</a>
+        <a href="#qa3">qa3</a>
+        <a href="#qa4">qa4</a>
+        <a href="#qa5">qa5</a>
+        <a href="#footprint">footprint</a>
+      </nav>
+    </details>
+
+    <section class="summary" aria-label="Headline benchmark numbers">
+      <div class="summary-item">
+        <span class="s-label">Maven Test Suite</span>
+        <span class="s-val green">57 / 57</span>
+        <span class="s-note">0 failed · 0 skipped</span>
+      </div>
+      <div class="summary-item">
+        <span class="s-label">SQL CTE Speedup</span>
+        <span class="s-val amber">60.6x</span>
+        <span class="s-note">2.055 ms vs 124.486 ms</span>
+      </div>
+      <div class="summary-item">
+        <span class="s-label">QA1 Trace HTTP p95</span>
+        <span class="s-val">417.91 ms</span>
+        <span class="s-note">SLA &lt; 2000 ms (800/800)</span>
+      </div>
+      <div class="summary-item">
+        <span class="s-label">Compose Total RAM</span>
+        <span class="s-val">546.1 MiB</span>
+        <span class="s-note">3 containers (&lt; 8 GiB)</span>
+      </div>
+    </section>
+
+    <section class="section" id="tests">
+      <div class="section-label"><span>01 · Automated Test Suite (<code>mvn -B -ntp test</code>)</span></div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Test Suite</th><th>Count</th><th>Scope Verified</th><th>Status</th></tr></thead>
+          <tbody>
+          <tr><td><code>ArchitectureTest</code></td><td class="mono">14</td><td>Hexagonal dependency direction, domain purity, cycle-free slices, public controller/DTO isolation</td><td><span class="tag tag-ok">14 / 14 Pass</span></td></tr>
+          <tr><td><code>InfrastructureSmokeTest</code></td><td class="mono">1</td><td>Spring Boot context, Flyway schemas (<code>app</code>, <code>batch</code>), PostgreSQL 17 &amp; Redis 7.4 readiness</td><td><span class="tag tag-ok">1 / 1 Pass</span></td></tr>
+          <tr><td><code>PhaseTwoIntegrationTest</code></td><td class="mono">6</td><td>Parties, immutable DAG events, state machine, canonical JSON, SHA-256 hash chain, DB triggers</td><td><span class="tag tag-ok">6 / 6 Pass</span></td></tr>
+          <tr><td><code>PhaseThreeIntegrationTest</code></td><td class="mono">6</td><td>Diamond conservation, cutting-loss proportional claim scaling, expiry findings, cross-brand cert isolation, QA5 config</td><td><span class="tag tag-ok">6 / 6 Pass</span></td></tr>
+          <tr><td><code>PhaseFourIntegrationTest</code></td><td class="mono">5</td><td>Real <code>POSTGRES.stop()</code> survival, chronological journey, clean formatting, zero sentinels, QA5 contributor</td><td><span class="tag tag-ok">5 / 5 Pass</span></td></tr>
+          <tr><td><code>PhaseFiveIntegrationTest</code></td><td class="mono">3</td><td>Spring Batch 6 CSV &amp; XLSX chunk import, formula-safe rejection CSV, portal RBAC/CSRF/SVG DAG</td><td><span class="tag tag-ok">3 / 3 Pass</span></td></tr>
+          <tr><td>Domain, Adapter &amp; Controller Unit Tests</td><td class="mono">22</td><td>Allocation strategies, lineage visitors, mass balance, cache proxy expiry, CSV/XLSX adapters, MinIO SigV4</td><td><span class="tag tag-ok">22 / 22 Pass</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="qa1">
+      <div class="section-label">02 · QA1 — 200,015 Lots / 2,000,014 Events Scale &amp; Traceability</div>
+      <p>Verified via <code>./scripts/verify-qa1-scale.sh</code> against <strong>200,015 lots</strong>, <strong>2,000,014 events</strong>, <strong>200,010 edges</strong>, and <strong>2,000,024 hash chain entries</strong>.</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Benchmark / Plan</th><th>Buffers Touched</th><th>Measured Latency</th><th>Notes</th></tr></thead>
+          <tbody>
+          <tr><td>Forced Seq Scan Baseline (Backward 6 hops)</td><td class="mono">shared hit=20702</td><td class="mono">124.486 ms</td><td><code>enable_indexscan=off</code>, <code>enable_bitmapscan=off</code></td></tr>
+          <tr><td><strong>Indexed Recursive CTE (Backward 6 hops)</strong></td><td class="mono">shared hit=15 read=13</td><td class="mono"><strong>2.055 ms</strong></td><td><span class="tag tag-ok">60.6x faster · 739x fewer buffers</span></td></tr>
+          <tr><td><strong>Indexed Recursive CTE (Forward 6 hops)</strong></td><td class="mono">shared hit=30 read=14</td><td class="mono"><strong>3.018 ms</strong></td><td>Uses covering index <code>ix_lot_edges_parent</code></td></tr>
+          <tr><td><strong>k6 HTTP Trace (10 VUs, 200 iters, 400 reqs)</strong></td><td class="mono">0.00% failed</td><td class="mono"><strong>p95 = 417.91 ms</strong></td><td>avg 330.44 ms · max 478.27 ms · 800/800 checks (&lt; 2000 ms SLA)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="qa2">
+      <div class="section-label">03 · QA2 — Mass Balance, Proportional Conservation &amp; Claim Integrity</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Scenario Tested</th><th>Observed System Response</th><th>Status</th></tr></thead>
+          <tbody>
+          <tr><td>Cutting loss &gt; 12% policy threshold</td><td>Event rejected transactionally with HTTP <code>422 Unprocessable Entity</code></td><td><span class="tag tag-ok">Blocked</span></td></tr>
+          <tr><td>6% cutting loss on 80% GRS fabric (100 kg → 94 kg)</td><td>Certified mass scaled proportionally to <code>75.2 kg</code> (<code>80.0%</code> conserved); 85% claim attempt flagged <code>OVERCLAIMED_CONTENT</code></td><td><span class="tag tag-ok">Conserved</span></td></tr>
+          <tr><td>Expired certificate attached to lot</td><td>Passport builder validation excludes expired claim from JSON &amp; public HTML</td><td><span class="tag tag-ok">Excluded</span></td></tr>
+          <tr><td>Orphan lot + requested 80% unbacked claim</td><td>Both <code>ORPHAN_LOT</code> &amp; <code>OVERCLAIMED_CONTENT</code> recorded; claim suppressed on passport</td><td><span class="tag tag-ok">Flagged</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="qa3">
+      <div class="section-label">04 · QA3 — Audience Isolation &amp; Cross-Brand Confidentiality</div>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Surface / Attack Vector</th><th>Measured Check</th><th>Result</th></tr></thead>
+          <tbody>
+          <tr><td>All 5 public routes (<code>/p/PP-DEMO-001</code>, <code>.json</code>, <code>/qr.svg</code>, <code>/integrity</code>, <code>/p/NON-EXISTENT-999</code>)</td><td>Full body + header sentinel scan for supplier addresses, unit prices, worker counts &amp; internal IDs</td><td><span class="tag tag-ok">0 Sentinels Found</span></td></tr>
+          <tr><td>Cross-brand lot &amp; passport access (<code>brand_a</code> probing Brand B IDs via k6)</td><td>50 iterations across 5 VUs (<code>k6/cross-brand-denial.js</code>)</td><td><span class="tag tag-ok">100% HTTP 404</span></td></tr>
+          <tr><td>Brand user probing <code>/api/v1/admin/config/*</code></td><td>Authenticated non-auditor RBAC mutation check</td><td><span class="tag tag-ok">100% HTTP 403 (150/150)</span></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="qa4">
+      <div class="section-label">05 · QA4 — Real PostgreSQL Shutdown Survival &amp; Sub-40 KB Weight</div>
+      <p>Verified via <code>./scripts/verify-qa4-db-down.sh</code> with <code>docker compose stop postgres</code> active during the entire HTTP &amp; k6 run.</p>
+      <div class="tbl-wrap">
+        <table>
+          <thead><tr><th>Check / Endpoint</th><th>Condition</th><th>Observed Outcome</th></tr></thead>
+          <tbody>
+          <tr><td>Uncompressed HTML + CSS weight (<code>/p/PP-DEMO-001</code>)</td><td>No external CDNs or external <code>http(s)://</code> links</td><td class="mono"><strong>9,732 B HTML + 12,397 B CSS = 22,129 B</strong> (54.0% of 40,960 B)</td></tr>
+          <tr><td><code>GET /p/PP-DEMO-001</code>, <code>.json</code>, <code>/qr.svg</code>, <code>/integrity</code></td><td><strong>PostgreSQL container stopped</strong></td><td><span class="tag tag-ok">HTTP 200 OK</span></td></tr>
+          <tr><td><code>If-None-Match</code> conditional request</td><td><strong>PostgreSQL container stopped</strong></td><td><span class="tag tag-ok">HTTP 304 Not Modified</span></td></tr>
+          <tr><td>Uncached lookup (<code>/p/CACHE-MISS-WHILE-DB-DOWN.json</code>)</td><td><strong>PostgreSQL container stopped</strong></td><td><span class="tag tag-amber">HTTP 503 RFC 9457</span></td></tr>
+          <tr><td>k6 load test during DB outage (<code>10 VUs</code>, <code>300 reqs</code>)</td><td><strong>PostgreSQL container stopped</strong></td><td class="mono"><strong>500/500 checks pass</strong> · avg 15.70 ms · p95 48.78 ms · 620.66 req/s</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="qa5">
+      <div class="section-label">06 · QA5 — Zero-Code Configuration &amp; Schema Extensibility</div>
+      <p>Dynamic registration via <code>/api/v1/admin/config/*</code> created a new claim type, certificate type, process step (<code>QA5_LASER_*</code>), emission factor (<code>2.5 MJ/kg</code>), and loss rule—then immediately executed an event calculating <code>{"totals":{"ENERGY":25.000000000},"perPiece":{"ENERGY":2.500000000}}</code>. Parallel <code>PassportSectionContributor</code> SPI extensibility is proven in <code>PassportBuilderTest</code> and <code>PhaseFourIntegrationTest</code>.</p>
+    </section>
+
+    <section class="section" id="footprint">
+      <div class="section-label">07 · Container Memory Footprint &amp; Observability</div>
+      <div class="sys-grid">
+        <div class="sys-item"><span class="sys-k">threadtrace-app-1</span><span class="sys-v">336.8 MiB / 1 GiB (32.89%)</span></div>
+        <div class="sys-item"><span class="sys-k">threadtrace-postgres-1</span><span class="sys-v">189.8 MiB / 1 GiB (18.54%)</span></div>
+        <div class="sys-item"><span class="sys-k">threadtrace-redis-1</span><span class="sys-v">19.5 MiB / 256 MiB (7.62%)</span></div>
+        <div class="sys-item"><span class="sys-k">Combined Stack RAM</span><span class="sys-v">546.1 MiB / 8,192 MiB (&lt; 7%)</span></div>
+      </div>
+      <pre><code>{"@timestamp":"2026-12-09T02:27:19.166Z","logger_name":"com.threadtrace.web.publicsite.PublicPassportController","traceId":"693637d75c05212a367387100b897a6b","spanId":"367387100b897a6b","level":"INFO"}</code></pre>
+    </section>
+
+    <footer class="foot">
+      <span>threadtrace // qa evidence &amp; benchmark telemetry</span>
+      <span><a th:href="@{/docs}">read architecture docs</a> · <a th:href="@{/p/PP-DEMO-001}">open live passport</a></span>
+    </footer>
+  </main>
+
+  <aside class="doc-toc" aria-label="On this page">
+    <div class="doc-toc-label">On this page</div>
+    <nav>
+      <a class="toc-sec" href="#overview">Scorecard</a>
+      <a class="toc-sec" href="#tests">Maven Suite (57)</a>
+      <a class="toc-sec" href="#qa1">QA1 · 200k Scale</a>
+      <a class="toc-sec" href="#qa2">QA2 · Claims</a>
+      <a class="toc-sec" href="#qa3">QA3 · Isolation</a>
+      <a class="toc-sec" href="#qa4">QA4 · DB-Down</a>
+      <a class="toc-sec" href="#qa5">QA5 · Extensibility</a>
+      <a class="toc-sec" href="#footprint">RAM &amp; Logs</a>
+    </nav>
+  </aside>
+</div>
+</html>

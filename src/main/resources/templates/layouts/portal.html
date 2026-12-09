@@ -9,23 +9,34 @@
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to main content</a>
-<header class="portal-header">
-  <a class="wordmark" th:href="@{/brand/lots}">THREAD / TRACE · OPS</a>
+<header class="topbar">
+  <div class="topbar-left">
+    <a class="wordmark" th:href="@{/}">
+      <span>threadtrace</span>
+      <span class="wordmark-sep">/</span>
+      <span class="wordmark-sub">ops</span>
+    </a>
+    <span class="topbar-status"><span class="dot" aria-hidden="true"></span><span>scoped</span></span>
+  </div>
   <nav class="portal-nav" aria-label="Portal sections">
     <a th:href="@{/brand/lots}" th:classappend="${navSection == 'lots'} ? ' active' : ''"
-       sec:authorize="hasAnyRole('BRAND','AUDITOR')">Lots</a>
+       sec:authorize="hasAnyRole('BRAND','AUDITOR')">lots</a>
     <a th:href="@{/brand/trace}" th:classappend="${navSection == 'trace'} ? ' active' : ''"
-       sec:authorize="hasAnyRole('BRAND','AUDITOR')">Trace Explorer</a>
+       sec:authorize="hasAnyRole('BRAND','AUDITOR')">trace</a>
     <a th:href="@{/factory/imports}" th:classappend="${navSection == 'imports'} ? ' active' : ''"
-       sec:authorize="hasAnyRole('FACTORY','BRAND','AUDITOR')">Bulk Imports</a>
+       sec:authorize="hasAnyRole('FACTORY','BRAND','AUDITOR')">imports</a>
     <a th:href="@{/auditor/integrity}" th:classappend="${navSection == 'integrity'} ? ' active' : ''"
-       sec:authorize="hasRole('AUDITOR')">Integrity</a>
+       sec:authorize="hasRole('AUDITOR')">integrity</a>
     <a th:href="@{/auditor/findings}" th:classappend="${navSection == 'findings'} ? ' active' : ''"
-       sec:authorize="hasRole('AUDITOR')">Findings</a>
+       sec:authorize="hasRole('AUDITOR')">findings</a>
     <a th:href="@{/auditor/evidence}" th:classappend="${navSection == 'evidence'} ? ' active' : ''"
-       sec:authorize="hasRole('AUDITOR')">Evidence &amp; Expiry</a>
+       sec:authorize="hasRole('AUDITOR')">alerts</a>
+    <span class="nav-sep" sec:authorize="isAuthenticated()">|</span>
+    <a th:href="@{/p/PP-DEMO-001}">passport</a>
+    <a th:href="@{/evidence}">evidence</a>
+    <a th:href="@{/docs}">docs</a>
     <form th:action="@{/logout}" method="post" sec:authorize="isAuthenticated()" style="display:inline">
-      <button type="submit" class="logout-btn">Sign out</button>
+      <button type="submit" class="logout-btn">sign out</button>
     </form>
   </nav>
 </header>

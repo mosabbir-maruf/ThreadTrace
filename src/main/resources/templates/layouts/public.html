@@ -4,18 +4,31 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title th:text="${title}">ThreadTrace DPP</title>
+  <title th:text="${title}">ThreadTrace · DPP</title>
   <link rel="stylesheet" href="/css/public-passport.css">
 </head>
 <body>
 <a class="skip-link" href="#content">Skip to passport</a>
-<header class="utility-bar">
-  <span class="brand-mark">THREADTRACE <span>// EU DPP RECORD</span></span>
-  <span class="doc-tag">DIGITAL PRODUCT PASSPORT</span>
+<header class="topbar">
+  <div class="topbar-left">
+    <a class="wordmark" th:href="@{/}">
+      <span>threadtrace</span>
+      <span class="wordmark-sep">/</span>
+      <span class="wordmark-sub">dpp</span>
+    </a>
+    <span class="topbar-status"><span class="dot" aria-hidden="true"></span><span>verified</span></span>
+  </div>
+  <nav class="topbar-right" aria-label="Public navigation">
+    <a class="nav-link" th:href="@{/}">hub</a>
+    <a class="nav-link" th:href="@{/evidence}">evidence</a>
+    <a class="nav-link" th:href="@{/docs}">docs</a>
+    <a class="nav-link" th:href="@{/brand/lots}">portal</a>
+  </nav>
 </header>
 <th:block th:replace="${content}"/>
-<footer class="spec-footer">
-  <p>Archival garment specification · Cryptographically hashed provenance · Historical snapshots preserved verbatim.</p>
+<footer class="foot">
+  <span>threadtrace // archival garment specification</span>
+  <span>historical snapshots preserved verbatim</span>
 </footer>
 </body>
 </html>

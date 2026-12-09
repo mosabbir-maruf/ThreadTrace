@@ -1,12 +1,14 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/public :: shell(~{::main}, 'Integrity · ' + ${passport.styleCode()})}">
-<main id="content" class="spec-main message-page">
-  <p class="masthead-eyebrow">Cryptographic Verification Summary</p>
-  <div class="masthead-title">
-    <h1>Passport Integrity Proof</h1>
-    <th:block th:replace="~{fragments/verification-badge :: badge(${passport.integrity().verified()})}"/>
-  </div>
+<main id="content" class="main message-page">
+  <header class="page-hdr" style="display:block">
+    <p class="page-eyebrow">Cryptographic Verification Summary</p>
+    <div class="title-row">
+      <h1 class="page-title">Integrity <span>Proof</span></h1>
+      <th:block th:replace="~{fragments/verification-badge :: badge(${passport.integrity().verified()})}"/>
+    </div>
+  </header>
   <dl class="integrity-list">
     <div><dt>Passport ID</dt><dd class="mono" th:text="${passport.passportCode()}">PP-DEMO-001</dd></div>
     <div><dt>Style Code</dt><dd class="mono" th:text="${passport.styleCode()}">OVERSHIRT-AW26</dd></div>
@@ -15,6 +17,8 @@
     <div><dt>Upstream Root Hash</dt><dd class="hash" th:text="${passport.integrity().upstreamRootHash()}">hash</dd></div>
     <div><dt>Snapshot SHA-256</dt><dd class="hash" th:text="${passport.integrity().snapshotSha256()}">hash</dd></div>
   </dl>
-  <a class="back-link" th:href="@{'/p/' + ${passport.passportCode()}(v=${passport.version()})}">Return to specification</a>
+  <div>
+    <a class="back-link" th:href="@{'/p/' + ${passport.passportCode()}(v=${passport.version()})}">Return to specification</a>
+  </div>
 </main>
 </html>

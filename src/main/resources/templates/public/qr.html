@@ -1,10 +1,12 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layouts/public :: shell(~{::main}, 'Passport QR Specimen')}">
-<main id="content" class="spec-main message-page">
-  <p class="masthead-eyebrow">Label Asset</p>
-  <h1>Passport QR Code</h1>
-  <div class="sheet-card" style="display:inline-block;margin-top:1rem">
+<main id="content" class="main message-page">
+  <header class="page-hdr" style="display:block">
+    <p class="page-eyebrow">Label Specimen</p>
+    <h1 class="page-title">Passport <span>QR Code</span></h1>
+  </header>
+  <div class="card" style="display:inline-block">
     <img th:src="${qrUrl}" alt="QR code for this Digital Product Passport" width="220" height="220">
   </div>
 </main>

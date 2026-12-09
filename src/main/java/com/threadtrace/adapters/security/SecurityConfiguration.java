@@ -20,7 +20,15 @@ public class SecurityConfiguration {
     @Order(1)
     SecurityFilterChain publicPassportSecurity(HttpSecurity http) throws Exception {
         return http
-                .securityMatcher("/p/**", "/css/**", "/actuator/health/**")
+                .securityMatcher(
+                        "/",
+                        "/docs",
+                        "/docs/**",
+                        "/evidence",
+                        "/evidence/**",
+                        "/p/**",
+                        "/css/**",
+                        "/actuator/health/**")
                 .authorizeHttpRequests(authorize -> authorize.anyRequest().permitAll())
                 .sessionManagement(session -> session.sessionCreationPolicy(STATELESS))
                 .requestCache(cache -> cache.disable())

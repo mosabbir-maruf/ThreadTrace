@@ -1,40 +1,40 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/public :: shell(~{::main}, ${passport.styleCode() + ' · DPP Record'})}">
-<main id="content" class="spec-main">
-  <header class="masthead">
+      th:replace="~{layouts/public :: shell(~{::main}, ${passport.styleCode() + ' · ThreadTrace DPP'})}">
+<main id="content" class="main">
+  <header class="page-hdr">
     <div>
-      <p class="masthead-eyebrow">Technical Garment Specification</p>
-      <div class="masthead-title">
-        <h1 th:text="${passport.styleCode()}">OVERSHIRT-AW26</h1>
+      <p class="page-eyebrow">Digital Product Passport // EU Compliance Record</p>
+      <div class="title-row">
+        <h1 class="page-title" th:text="${passport.styleCode()}">OVERSHIRT-AW26</h1>
         <th:block th:replace="~{fragments/verification-badge :: badge(${passport.integrity().verified()})}"/>
       </div>
-      <dl class="meta-strip">
-        <div>
-          <dt>Passport ID</dt>
-          <dd class="mono" th:text="${passport.passportCode()}">PP-DEMO-001</dd>
+      <dl class="summary">
+        <div class="summary-item">
+          <dt class="s-label">Passport ID</dt>
+          <dd class="s-val amber" th:text="${passport.passportCode()}">PP-DEMO-001</dd>
         </div>
-        <div>
-          <dt>Shipment Ref</dt>
-          <dd class="mono" th:text="${@dpp.shortRef(passport.shipmentId())}">SHP-00000009</dd>
+        <div class="summary-item">
+          <dt class="s-label">Shipment Ref</dt>
+          <dd class="s-val" th:text="${@dpp.shortRef(passport.shipmentId())}">SHP-00000009</dd>
         </div>
-        <div>
-          <dt>Record Version</dt>
-          <dd class="mono" th:text="${'v' + passport.version()}">v1</dd>
+        <div class="summary-item">
+          <dt class="s-label">Version</dt>
+          <dd class="s-val" th:text="${'v' + passport.version()}">v1</dd>
         </div>
-        <div>
-          <dt>Issued</dt>
-          <dd class="mono" th:text="${#temporals.format(passport.generatedAt(), 'yyyy-MM-dd')}">2026-12-09</dd>
+        <div class="summary-item">
+          <dt class="s-label">Issued</dt>
+          <dd class="s-val" th:text="${#temporals.format(passport.generatedAt(), 'yyyy-MM-dd')}">2026-12-09</dd>
         </div>
       </dl>
     </div>
 
-    <aside class="access-card" aria-label="Passport access and version selector">
+    <aside class="access-card" aria-label="Passport QR and version switcher">
       <img class="qr-thumb"
            th:src="@{'/p/' + ${passport.passportCode()} + '/qr.svg'(v=${passport.version()})}"
-           alt="QR code for this Digital Product Passport" width="96" height="96">
+           alt="QR code for this Digital Product Passport" width="94" height="94">
       <form class="version-form" method="get" th:action="@{/p/{code}(code=${passport.passportCode()})}">
-        <label for="version">Record Version</label>
+        <label for="version">Snapshot Version</label>
         <select id="version" name="v" onchange="this.form.submit()">
           <option th:each="item : ${passport.availableVersions()}" th:value="${item}"
                   th:selected="${item == passport.version()}"
@@ -48,150 +48,149 @@
   </header>
 
   <aside class="archive-note" th:if="${historical}">
-    Archived record: viewing an immutable historical snapshot as published (active claims remain validated against today).
+    Archived snapshot: viewing an immutable historical record as published (active claims remain filtered against today).
     <a th:href="@{/p/{code}(code=${passport.passportCode()})}">Switch to current version</a>.
   </aside>
 
   <div class="spec-grid">
-    <section class="sheet-card" aria-labelledby="materials-title">
-      <div class="card-head">
-        <h2 id="materials-title">Material Composition &amp; Claims</h2>
-        <span class="card-sub mono">Mass-conserved</span>
-      </div>
-      <div class="fibre-bar" role="img" aria-label="Proportional fibre composition">
-        <span th:each="fibre,iter : ${passport.fibreComposition()}"
-              th:class="${'fibre-seg seg-' + (iter.index % 3)}"
-              th:style="${'flex-grow:' + fibre.value}"></span>
-      </div>
-      <table class="spec-table">
-        <tbody>
-        <tr th:each="fibre,iter : ${passport.fibreComposition()}">
-          <td>
-            <span th:class="${'swatch seg-' + (iter.index % 3)}" aria-hidden="true"></span>
-            <span th:text="${fibre.key}">Recycled cotton</span>
-          </td>
-          <td class="num"
-              th:text="${(fibre.value != null and fibre.value.stripTrailingZeros().scale() &lt;= 0 ? #numbers.formatDecimal(fibre.value, 1, 0, 'POINT') : #numbers.formatDecimal(fibre.value, 1, 1, 'POINT')) + '%'}">80%</td>
-        </tr>
-        </tbody>
-      </table>
-
-      <details class="claims-box" open>
-        <summary>Certificate Dossier</summary>
-        <div class="claims-body">
-          <p class="claim-note">Only claims backed by active certificates, mass balance, and traceable lineage are published.</p>
-          <p class="claim-note" th:if="${passport.verifiedClaims().isEmpty()}">No currently supported claims.</p>
-          <article class="claim-item" th:each="claim : ${passport.verifiedClaims()}">
-            <strong th:text="${claim.label()}">Verified recycled content</strong>
-            <span class="claim-pct"
-                  th:text="${claim.percentage() != null ? #numbers.formatDecimal(claim.percentage(), 1, 1, 'POINT') + '%' : '0.0%'}">72.3%</span>
-            <div class="claim-meta">
-              <span class="std-pill" th:text="${claim.certificateType()}">GRS</span>
-              <span class="mono" th:text="${claim.certificateNumber()}">CU-GRS-2026-001</span>
-              <span>Valid until <time class="mono" th:text="${#temporals.format(claim.validUntil(), 'yyyy-MM-dd')}">2027-06-07</time></span>
-            </div>
-          </article>
+    <section aria-labelledby="materials-title">
+      <div class="section-label"><span id="materials-title">01 · Material Composition &amp; Claims</span></div>
+      <div class="card">
+        <div class="fibre-bar" role="img" aria-label="Proportional fibre composition">
+          <span th:each="fibre,iter : ${passport.fibreComposition()}"
+                th:class="${'fibre-seg seg-' + (iter.index % 3)}"
+                th:style="${'flex-grow:' + fibre.value}"></span>
         </div>
-      </details>
+        <div class="tbl-wrap">
+          <table>
+            <thead><tr><th>Fibre</th><th class="num">Share</th></tr></thead>
+            <tbody>
+            <tr th:each="fibre,iter : ${passport.fibreComposition()}">
+              <td>
+                <span th:class="${'swatch seg-' + (iter.index % 3)}" aria-hidden="true"></span>
+                <span th:text="${fibre.key}">Recycled cotton</span>
+              </td>
+              <td class="num"
+                  th:text="${(fibre.value != null and fibre.value.stripTrailingZeros().scale() &lt;= 0 ? #numbers.formatDecimal(fibre.value, 1, 0, 'POINT') : #numbers.formatDecimal(fibre.value, 1, 1, 'POINT')) + '%'}">80%</td>
+            </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <details class="claims-box" open>
+          <summary>Verified Certificate Claims</summary>
+          <div class="claims-body">
+            <p class="claim-note">Only claims backed by active certificates, mass balance, and traceable lineage are displayed.</p>
+            <p class="claim-note" th:if="${passport.verifiedClaims().isEmpty()}">No currently supported claims.</p>
+            <article class="claim-item" th:each="claim : ${passport.verifiedClaims()}">
+              <strong th:text="${claim.label()}">Verified recycled content</strong>
+              <span class="claim-pct"
+                    th:text="${claim.percentage() != null ? #numbers.formatDecimal(claim.percentage(), 1, 1, 'POINT') + '%' : '0.0%'}">72.3%</span>
+              <div class="claim-meta">
+                <span class="std-pill" th:text="${claim.certificateType()}">GRS</span>
+                <span class="mono" th:text="${claim.certificateNumber()}">CU-GRS-2026-001</span>
+                <span>Valid until <time class="mono" th:text="${#temporals.format(claim.validUntil(), 'yyyy-MM-dd')}">2027-06-07</time></span>
+              </div>
+            </article>
+          </div>
+        </details>
+      </div>
     </section>
 
-    <section class="sheet-card" aria-labelledby="journey-title">
-      <div class="card-head">
-        <h2 id="journey-title">Supply-Chain Ledger</h2>
-        <span class="card-sub mono">Country &amp; Month</span>
+    <section aria-labelledby="journey-title">
+      <div class="section-label"><span id="journey-title">02 · Supply-Chain Ledger (Country &amp; Month)</span></div>
+      <div class="card">
+        <ol class="journey-rail">
+          <th:block th:each="item : ${passport.journey()}">
+            <th:block th:replace="~{fragments/journey-stage :: stage(${item})}"/>
+          </th:block>
+        </ol>
       </div>
-      <ol class="journey-rail">
-        <th:block th:each="item : ${passport.journey()}">
-          <th:block th:replace="~{fragments/journey-stage :: stage(${item})}"/>
-        </th:block>
-      </ol>
     </section>
   </div>
 
-  <section class="footprint-band" aria-labelledby="footprint-title">
-    <div class="footprint-head">
-      <h2 id="footprint-title">Environmental Footprint</h2>
-      <span class="card-sub">Per finished piece · Provenance-verified</span>
-    </div>
-    <div class="metrics-grid">
+  <section aria-labelledby="footprint-title">
+    <div class="section-label"><span id="footprint-title">03 · Environmental Footprint (Per Finished Piece)</span></div>
+    <div class="metrics-strip">
       <div class="metric-cell">
         <strong class="metric-val"
                 th:text="${passport.footprintPerPiece().co2eKg() != null ? #numbers.formatDecimal(passport.footprintPerPiece().co2eKg(), 1, 2, 'POINT') : '0.00'}">1.02</strong>
-        <span class="metric-unit">kg CO2e</span>
+        <span class="metric-unit">kg CO2e / piece</span>
       </div>
       <div class="metric-cell">
         <strong class="metric-val"
                 th:text="${passport.footprintPerPiece().waterLitres() != null ? #numbers.formatDecimal(passport.footprintPerPiece().waterLitres(), 1, 2, 'POINT') : '0.00'}">28.39</strong>
-        <span class="metric-unit">L Water</span>
+        <span class="metric-unit">L water / piece</span>
       </div>
       <div class="metric-cell">
         <strong class="metric-val"
                 th:text="${passport.footprintPerPiece().energyMegajoules() != null ? #numbers.formatDecimal(passport.footprintPerPiece().energyMegajoules(), 1, 2, 'POINT') : '0.00'}">0.46</strong>
-        <span class="metric-unit">MJ Energy</span>
+        <span class="metric-unit">MJ energy / piece</span>
       </div>
     </div>
   </section>
 
-  <section class="care-tag" aria-label="Garment care and end-of-life label">
-    <div class="care-pane" aria-labelledby="care-title">
-      <div class="care-head">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 7l2 11h14l2-11M4 11c2.5 1.5 5.5 1.5 8 0s5.5-1.5 8 0"/>
-          <text x="12" y="16.2" text-anchor="middle" font-size="6.2" stroke="none" fill="currentColor">30</text>
-        </svg>
-        <h2 id="care-title">Care &amp; Repair</h2>
-      </div>
-      <ul class="care-list">
-        <li th:each="item,iter : ${passport.careAndRepair()}">
-          <svg th:if="${iter.first}" viewBox="0 0 24 24" aria-hidden="true">
-            <rect x="4" y="4" width="16" height="16"/>
-            <path d="M6 7c3.5 4 8.5 4 12 0"/>
-          </svg>
-          <svg th:unless="${iter.first}" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 20L19 5M14 5h5v5M5 12h4M10 17h4"/>
-          </svg>
-          <span th:text="${item}">Wash cold and repair early.</span>
-        </li>
-      </ul>
-    </div>
-    <div class="care-pane" aria-labelledby="end-title">
-      <div class="care-head">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M7 7h8l-2-2m2 2l-2 2M17 17H9l2 2m-2-2l2-2M5 15V9m14 0v6"/>
-        </svg>
-        <h2 id="end-title">End of Life</h2>
-      </div>
-      <ul class="care-list">
-        <li th:each="item : ${passport.endOfLife()}">
+  <section aria-label="Garment care and end-of-life instructions">
+    <div class="section-label"><span>04 · Care, Repair &amp; Circularity</span></div>
+    <div class="care-tag">
+      <div class="care-pane" aria-labelledby="care-title">
+        <div class="care-head">
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M4 12a8 8 0 0 1 13.5-5.7M20 4v4h-4M20 12a8 8 0 0 1-13.5 5.7M4 20v-4h4"/>
+            <path d="M3 7l2 11h14l2-11M4 11c2.5 1.5 5.5 1.5 8 0s5.5-1.5 8 0"/>
+            <text x="12" y="16.2" text-anchor="middle" font-size="6.2" stroke="none" fill="currentColor">30</text>
           </svg>
-          <span th:text="${item}">Reuse or recycle feedstock.</span>
-        </li>
-      </ul>
+          <h2 id="care-title">Care &amp; Repair</h2>
+        </div>
+        <ul class="care-list">
+          <li th:each="item,iter : ${passport.careAndRepair()}">
+            <svg th:if="${iter.first}" viewBox="0 0 24 24" aria-hidden="true">
+              <rect x="4" y="4" width="16" height="16"/>
+              <path d="M6 7c3.5 4 8.5 4 12 0"/>
+            </svg>
+            <svg th:unless="${iter.first}" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 20L19 5M14 5h5v5M5 12h4M10 17h4"/>
+            </svg>
+            <span th:text="${item}">Wash cold and repair early.</span>
+          </li>
+        </ul>
+      </div>
+      <div class="care-pane" aria-labelledby="end-title">
+        <div class="care-head">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M7 7h8l-2-2m2 2l-2 2M17 17H9l2 2m-2-2l2-2M5 15V9m14 0v6"/>
+          </svg>
+          <h2 id="end-title">End of Life</h2>
+        </div>
+        <ul class="care-list">
+          <li th:each="item : ${passport.endOfLife()}">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M4 12a8 8 0 0 1 13.5-5.7M20 4v4h-4M20 12a8 8 0 0 1-13.5 5.7M4 20v-4h4"/>
+            </svg>
+            <span th:text="${item}">Reuse or recycle feedstock.</span>
+          </li>
+        </ul>
+      </div>
     </div>
   </section>
 
-  <section class="sheet-card" style="margin-top:1.25rem" aria-labelledby="extensions-title"
-           th:if="${!passport.extensions().isEmpty()}">
-    <div class="card-head">
-      <h2 id="extensions-title">Specification Extensions</h2>
-      <span class="card-sub mono">Extended schema</span>
-    </div>
-    <div class="ext-grid">
-      <div class="ext-item" th:each="ext : ${passport.extensions()}">
-        <span th:text="${ext.key}">Attribute</span>
-        <strong th:text="${ext.value}">Value</strong>
+  <section aria-labelledby="extensions-title" th:if="${!passport.extensions().isEmpty()}">
+    <div class="section-label"><span id="extensions-title">05 · Specification Extensions</span></div>
+    <div class="card">
+      <div class="ext-grid">
+        <div class="ext-item" th:each="ext : ${passport.extensions()}">
+          <span th:text="${ext.key}">Attribute</span>
+          <strong th:text="${ext.value}">Value</strong>
+        </div>
       </div>
     </div>
   </section>
 
   <nav class="resource-bar" aria-label="Passport verification exports">
-    <span class="resource-label">Machine-Readable &amp; Proof Exports</span>
+    <span class="resource-label">Verification &amp; Machine Exports</span>
     <div class="resource-links">
       <a th:href="@{'/p/' + ${passport.passportCode()} + '.json'(v=${passport.version()})}">JSON Export</a>
-      <a th:href="@{'/p/' + ${passport.passportCode()} + '/qr.svg'(v=${passport.version()})}">Full-Size QR (SVG)</a>
-      <a th:href="@{'/p/' + ${passport.passportCode()} + '/integrity'(v=${passport.version()})}">Cryptographic Integrity Proof</a>
+      <a th:href="@{'/p/' + ${passport.passportCode()} + '/qr.svg'(v=${passport.version()})}">QR SVG</a>
+      <a th:href="@{'/p/' + ${passport.passportCode()} + '/integrity'(v=${passport.version()})}">Integrity Proof</a>
     </div>
   </nav>
 </main>

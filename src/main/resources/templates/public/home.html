@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/showcase :: shell(~{::#content}, 'ThreadTrace · Control Plane', 'control plane')}">
+<main id="content" class="hub-main">
+  <header class="page-hdr">
+    <div>
+      <h1 class="page-title">ThreadTrace <span>Control Plane</span></h1>
+      <p class="page-sub">Apparel supply-chain DAG lineage, immutable SHA-256 hash chains, mass-balance conservation, and DB-down-resilient Digital Product Passports.</p>
+    </div>
+    <div class="page-meta">
+      <div class="meta-line">Stack: <b>Java 21 · Spring Boot 4.0.10 · PostgreSQL 17 · Redis 7.4</b></div>
+      <div class="meta-line">Runtime budget: <b>3 containers · &lt; 8 GB host RAM</b></div>
+    </div>
+  </header>
+
+  <section class="summary" aria-label="Verified system summary">
+    <div class="summary-item">
+      <span class="s-label">Automated Suite</span>
+      <span class="s-val green">57 / 57</span>
+      <span class="s-note">ArchUnit + Testcontainers</span>
+    </div>
+    <div class="summary-item">
+      <span class="s-label">QA1 6-Hop Trace p95</span>
+      <span class="s-val amber">417.91 ms</span>
+      <span class="s-note">200k lots / 2M events</span>
+    </div>
+    <div class="summary-item">
+      <span class="s-label">Stack Memory</span>
+      <span class="s-val">546.1 MiB</span>
+      <span class="s-note">app + postgres + redis</span>
+    </div>
+    <div class="summary-item">
+      <span class="s-label">Public DPP Mode</span>
+      <span class="s-val green">DB-Down OK</span>
+      <span class="s-note">Caffeine L1 + Redis L2</span>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-label">Public Showcase &amp; Documentation</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+        <tr>
+          <th>#</th>
+          <th>Surface</th>
+          <th>Route</th>
+          <th>Behavior &amp; Purpose</th>
+          <th>Scope</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+          <td class="mono">01</td>
+          <td><strong>Demo Consumer Passport</strong></td>
+          <td><a th:href="@{/p/PP-DEMO-001}" class="mono">/p/PP-DEMO-001</a></td>
+          <td>Versioned EU DPP spec sheet, chronological ledger, mass-conserved claims, &lt; 40 KB zero-CDN UI</td>
+          <td><span class="tag tag-ok">Public · DB-Down OK</span></td>
+        </tr>
+        <tr>
+          <td class="mono">02</td>
+          <td><strong>Machine-Readable DPP &amp; QR</strong></td>
+          <td><a th:href="@{/p/PP-DEMO-001.json}" class="mono">/p/PP-DEMO-001.json</a> · <a th:href="@{/p/PP-DEMO-001/qr.svg}" class="mono">/qr.svg</a></td>
+          <td>ETag + <code>304</code> conditional JSON export, ZXing SVG QR code, cryptographic integrity proof (<a th:href="@{/p/PP-DEMO-001/integrity}" class="mono">/integrity</a>)</td>
+          <td><span class="tag tag-ok">Public · DB-Down OK</span></td>
+        </tr>
+        <tr>
+          <td class="mono">03</td>
+          <td><strong>QA Evidence &amp; Telemetry</strong></td>
+          <td><a th:href="@{/evidence}" class="mono">/evidence</a></td>
+          <td>Separate standalone report of QA1–QA5 runs, SQL EXPLAIN plans, k6 benchmarks, Compose stats &amp; JVM metrics</td>
+          <td><span class="tag tag-amber">Showcase</span></td>
+        </tr>
+        <tr>
+          <td class="mono">04</td>
+          <td><strong>Architecture &amp; ADR Docs</strong></td>
+          <td><a th:href="@{/docs}" class="mono">/docs</a></td>
+          <td>Separate standalone documentation portal covering C4 diagrams, Mini-ATAM, ADR-001..004, patterns &amp; API map</td>
+          <td><span class="tag tag-amber">Docs</span></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-label">Operational Portals &amp; APIs</div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+        <tr>
+          <th>#</th>
+          <th>Console / Endpoint</th>
+          <th>Route</th>
+          <th>Primary Capabilities</th>
+          <th>Credentials / Role</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+          <td class="mono">01</td>
+          <td><strong>Brand Trace Explorer</strong></td>
+          <td><a th:href="@{/brand/trace}" class="mono">/brand/trace</a> · <a th:href="@{/brand/lots}" class="mono">/brand/lots</a></td>
+          <td>Paginated brand-scoped lots, 6-hop backward/forward SVG DAG &amp; accessible path list</td>
+          <td><code>brand_a</code> / <code>threadtrace-demo</code></td>
+        </tr>
+        <tr>
+          <td class="mono">02</td>
+          <td><strong>Factory Bulk Import</strong></td>
+          <td><a th:href="@{/factory/imports}" class="mono">/factory/imports</a></td>
+          <td>Spring Batch 6 chunk CSV cutting &amp; XLSX packing-list upload + formula-safe rejection CSV</td>
+          <td><code>factory_a</code> / <code>threadtrace-demo</code></td>
+        </tr>
+        <tr>
+          <td class="mono">03</td>
+          <td><strong>Auditor Integrity &amp; Findings</strong></td>
+          <td><a th:href="@{/auditor/integrity}" class="mono">/auditor/integrity</a> · <a th:href="@{/auditor/findings}" class="mono">/auditor/findings</a></td>
+          <td>Live SHA-256 hash-chain verification, deterministic root hash &amp; open quality findings</td>
+          <td><code>auditor</code> / <code>threadtrace-demo</code></td>
+        </tr>
+        <tr>
+          <td class="mono">04</td>
+          <td><strong>Auditor Evidence &amp; Expiry</strong></td>
+          <td><a th:href="@{/auditor/evidence}" class="mono">/auditor/evidence</a></td>
+          <td>30-day certificate expiry buckets &amp; CSRF-protected manual expiry sweep trigger</td>
+          <td><code>auditor</code> / <code>threadtrace-demo</code></td>
+        </tr>
+        <tr>
+          <td class="mono">05</td>
+          <td><strong>OpenAPI &amp; Observability</strong></td>
+          <td><a th:href="@{/swagger-ui.html}" class="mono">/swagger-ui.html</a> · <a th:href="@{/actuator/health}" class="mono">/actuator/health</a></td>
+          <td>OpenAPI 3 specification, Prometheus scrape (<a th:href="@{/actuator/prometheus}" class="mono">/actuator/prometheus</a>) &amp; readiness probe</td>
+          <td><span class="tag tag-blue">Stateless</span></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-label">Runtime Topology</div>
+    <div class="sys-grid">
+      <div class="sys-item"><span class="sys-k">Security Chain #1</span><span class="sys-v">/p/** · /docs · /evidence (Stateless permitAll)</span></div>
+      <div class="sys-item"><span class="sys-k">Security Chain #2</span><span class="sys-v">/api/** · /actuator/** (Stateless Basic)</span></div>
+      <div class="sys-item"><span class="sys-k">Security Chain #3</span><span class="sys-v">/brand/** · /factory/** · /auditor/** (Form + CSRF)</span></div>
+      <div class="sys-item"><span class="sys-k">Storage Adapter</span><span class="sys-v">Local Volume (Default) / MinIO Profile</span></div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>threadtrace // european apparel traceability &amp; dpp platform</span>
+    <span><a th:href="@{/evidence}">evidence report</a> · <a th:href="@{/docs}">documentation</a> · <a th:href="@{/login}">operator sign in</a></span>
+  </footer>
+</main>
+</html>

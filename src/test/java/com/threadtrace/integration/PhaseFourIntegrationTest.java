@@ -139,6 +139,9 @@ class PhaseFourIntegrationTest {
     @Order(1)
     void publicSurfacesExcludeConfidentialSentinelsAndExtensionIsPublished() throws Exception {
         for (String path : List.of(
+                "/",
+                "/evidence",
+                "/docs",
                 "/p/" + code,
                 "/p/" + code + ".json",
                 "/p/" + code + "/qr.svg",
@@ -361,6 +364,9 @@ class PhaseFourIntegrationTest {
         String etag = warm.getResponse().getHeader("ETag");
         POSTGRES.stop();
 
+        mvc.perform(get("/")).andExpect(status().isOk());
+        mvc.perform(get("/evidence")).andExpect(status().isOk());
+        mvc.perform(get("/docs")).andExpect(status().isOk());
         mvc.perform(get("/p/{code}", code)).andExpect(status().isOk());
         mvc.perform(get("/p/{code}.json", code)).andExpect(status().isOk());
         mvc.perform(get("/p/{code}/qr.svg", code)).andExpect(status().isOk());
