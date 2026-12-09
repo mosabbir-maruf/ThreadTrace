@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/portal :: shell(~{::section}, 'Bulk Imports')}">
+<section>
+  <p class="eyebrow">Factory Bulk Import Console</p>
+  <h1>CSV &amp; Excel bulk imports</h1>
+  <p class="lead">Upload daily cutting CSV reports or packing list Excel (.xlsx) workbooks. Valid rows commit to the immutable hash chain while rejected rows are isolated with line-level diagnostics.</p>
+
+  <form class="panel form-grid" method="post" th:action="@{/factory/imports}" enctype="multipart/form-data">
+    <div th:if="${accessibleBrands.size() > 1}">
+      <label for="brandId">Brand</label>
+      <select id="brandId" name="brandId">
+        <option th:each="b : ${accessibleBrands}" th:value="${b}" th:text="${b}" th:selected="${b == activeBrandId}">brand</option>
+      </select>
+    </div>
+    <input th:if="${accessibleBrands.size() == 1 and activeBrandId != null}" type="hidden" name="brandId" th:value="${activeBrandId}">
+    <div>
+      <label for="sourceType">Source format</label>
+      <select id="sourceType" name="sourceType" required>
+        <option value="CUTTING_CSV">Cutting Report (CSV)</option>
+        <option value="PACKING_XLSX">Packing List (Excel .xlsx)</option>
+      </select>
+    </div>
+    <div>
+      <label for="file">Import file</label>
+      <input id="file" name="file" type="file" accept=".csv,.xlsx" required>
+    </div>
+    <div>
+      <button type="submit">Upload &amp; run import</button>
+    </div>
+  </form>
+
+  <h2>Import job history</h2>
+  <div class="data-table-wrap">
+    <table>
+      <thead>
+      <tr>
+        <th>Job ID</th>
+        <th>Source type</th>
+        <th>Filename</th>
+        <th>Status</th>
+        <th>Total</th>
+        <th>Accepted</th>
+        <th>Rejected</th>
+        <th>Submitted</th>
+        <th>Report</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:if="${jobs.content().isEmpty()}">
+        <td colspan="9">No bulk import jobs submitted yet.</td>
+      </tr>
+      <tr th:each="job : ${jobs.content()}">
+        <td class="hash"><a th:href="@{/factory/imports/{id}(id=${job.id()}, brandId=${activeBrandId})}" th:text="${job.id()}">id</a></td>
+        <td th:text="${job.sourceTypeCode()}">CUTTING_CSV</td>
+        <td th:text="${job.originalFilename()}">cutting.csv</td>
+        <td>
+          <span class="status-badge"
+                th:classappend="${job.status() == 'COMPLETED'} ? ' status-ok' : (${job.status() == 'PARTIAL'} ? ' status-warn' : ' status-bad')"
+                th:text="${job.status()}">COMPLETED</span>
+        </td>
+        <td th:text="${job.totalRows()}">0</td>
+        <td th:text="${job.acceptedRows()}">0</td>
+        <td th:text="${job.rejectedRows()}">0</td>
+        <td th:text="${job.submittedAt()}">time</td>
+        <td><a th:href="@{/factory/imports/{id}(id=${job.id()}, brandId=${activeBrandId})}">Details</a></td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <nav class="pagination" aria-label="Pagination" th:if="${jobs.totalElements() > 0}">
+    <span>
+      Page <strong th:text="${jobs.page() + 1}">1</strong> of <strong th:text="${totalPages}">1</strong>
+      (<span th:text="${jobs.totalElements()}">0</span> jobs)
+    </span>
+    <div class="pagination-links">
+      <a class="btn btn-secondary" th:if="${jobs.page() > 0}"
+         th:href="@{/factory/imports(page=${jobs.page() - 1}, size=${jobs.size()}, brandId=${activeBrandId})}">Previous</a>
+      <a class="btn btn-secondary" th:if="${jobs.page() + 1 < totalPages}"
+         th:href="@{/factory/imports(page=${jobs.page() + 1}, size=${jobs.size()}, brandId=${activeBrandId})}">Next</a>
+    </div>
+  </nav>
+</section>
+</html>

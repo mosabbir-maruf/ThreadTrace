@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/portal :: shell(~{::section}, 'Evidence & Expiry')}">
+<section>
+  <p class="eyebrow">Auditor Evidence &amp; Expiry Console</p>
+  <h1>Certificates &amp; 30-day alerts</h1>
+  <p class="lead">Monitor certificate expiration windows, inspect affected claim counts, download evidence documents, and run expiry sweeps.</p>
+
+  <div class="banner" th:if="${swept}">
+    Certificate expiry sweep completed. Affected claims and passports have been updated.
+  </div>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <strong th:text="${dashboard.buckets().expired()}">0</strong>
+      <span>Expired</span>
+    </div>
+    <div class="kpi-card">
+      <strong th:text="${dashboard.buckets().due0To7Days()}">0</strong>
+      <span>Due 0–7 days</span>
+    </div>
+    <div class="kpi-card">
+      <strong th:text="${dashboard.buckets().due8To30Days()}">0</strong>
+      <span>Due 8–30 days</span>
+    </div>
+    <div class="kpi-card">
+      <strong th:text="${dashboard.buckets().due31To90Days()}">0</strong>
+      <span>Due 31–90 days</span>
+    </div>
+  </div>
+
+  <form class="panel" method="post" th:action="@{/auditor/evidence/expiry-sweep}"
+        style="display:flex; justify-content:space-between; align-items:center; gap:1rem; flex-wrap:wrap;">
+    <span>Scan active certificates for expiration and 30-day alerts now.</span>
+    <button type="submit">Run Expiry Sweep</button>
+  </form>
+
+  <h2>Certificates</h2>
+  <div class="data-table-wrap">
+    <table>
+      <thead>
+      <tr>
+        <th>Certificate #</th>
+        <th>Type</th>
+        <th>Issuer</th>
+        <th>Scope</th>
+        <th>Validity</th>
+        <th>Status</th>
+        <th>Affected claims</th>
+        <th>Evidence</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:if="${dashboard.certificates().content().isEmpty()}">
+        <td colspan="8">No certificates recorded.</td>
+      </tr>
+      <tr th:each="row : ${dashboard.certificates().content()}">
+        <td><strong th:text="${row.certificate().number()}">CERT-1</strong></td>
+        <td th:text="${row.certificate().type()}">GRS</td>
+        <td th:text="${row.certificate().issuer()}">Verifier</td>
+        <td class="hash"
+            th:text="${row.certificate().lotId() != null ? 'Lot: ' + row.certificate().lotId() : 'Party: ' + row.certificate().partyId()}">
+          Scope
+        </td>
+        <td th:text="${row.certificate().validFrom() + ' to ' + row.certificate().validTo()}">2026-01-01</td>
+        <td>
+          <span class="status-badge"
+                th:classappend="${row.certificate().status() == 'ACTIVE'} ? ' status-ok' : ' status-bad'"
+                th:text="${row.certificate().status()}">ACTIVE</span>
+        </td>
+        <td th:text="${row.affectedClaimsCount()}">0</td>
+        <td>
+          <a th:href="@{/auditor/evidence/{id}/document(id=${row.certificate().id()})}">Download</a>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <th:block th:replace="~{fragments/portal-pagination :: pager('/auditor/evidence', ${dashboard.certificates()}, ${totalPages})}"/>
+
+  <h2 style="margin-top: 2rem;">Recent expiry alerts</h2>
+  <div class="data-table-wrap">
+    <table>
+      <thead>
+      <tr>
+        <th>Alert type</th>
+        <th>Certificate ID</th>
+        <th>Detected at</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:if="${alerts.content().isEmpty()}">
+        <td colspan="3">No expiry alerts recorded.</td>
+      </tr>
+      <tr th:each="alert : ${alerts.content()}">
+        <td><span class="status-badge status-warn" th:text="${alert.type()}">EXPIRING_30_DAYS</span></td>
+        <td class="hash" th:text="${alert.certificateId()}">uuid</td>
+        <td th:text="${alert.detectedAt()}">time</td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+</html>

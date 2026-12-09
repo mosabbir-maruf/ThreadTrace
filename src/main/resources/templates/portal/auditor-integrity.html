@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/portal :: shell(~{::section}, 'Integrity Verifier')}">
+<section>
+  <p class="eyebrow">Auditor Integrity Console</p>
+  <h1>Hash-chain verifier</h1>
+  <p class="lead">Verify per-lot SHA-256 event hash chains and deterministic upstream root hashes by passport code or lot UUID.</p>
+
+  <form class="panel form-grid" method="get" th:action="@{/auditor/integrity}">
+    <div>
+      <label for="query">Passport code or Lot UUID</label>
+      <input id="query" name="query" type="text" th:value="${query}" placeholder="e.g. PASS-001 or UUID" required>
+    </div>
+    <div>
+      <button type="submit">Verify integrity</button>
+    </div>
+  </form>
+
+  <div class="banner banner-error" th:if="${searchError != null}" th:text="${searchError}">Not found</div>
+
+  <div th:if="${integrityView != null}">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <strong>
+          <span class="status-badge"
+                th:classappend="${integrityView.report().valid()} ? ' status-ok' : ' status-bad'"
+                th:text="${integrityView.report().valid()} ? 'VERIFIED' : 'TAMPERED'">VERIFIED</span>
+        </strong>
+        <span>Chain verification status</span>
+      </div>
+      <div class="kpi-card">
+        <strong th:text="${integrityView.report().lotsVerified()}">1</strong>
+        <span>Lots verified</span>
+      </div>
+      <div class="kpi-card">
+        <strong th:text="${integrityView.report().entriesVerified()}">1</strong>
+        <span>Chain entries verified</span>
+      </div>
+      <div class="kpi-card">
+        <strong th:text="${integrityView.report().failures().size()}">0</strong>
+        <span>Detected failures</span>
+      </div>
+    </div>
+
+    <div class="panel">
+      <p class="eyebrow">Deterministic upstream root hash</p>
+      <p class="hash" th:text="${integrityView.report().upstreamRootHash()}">hash</p>
+    </div>
+
+    <h2>Per-lot hash chains</h2>
+    <details th:each="chain : ${integrityView.lotChains()}" open>
+      <summary>
+        <span th:text="${chain.lotCode()}">LOT-1</span>
+        (<span class="hash" th:text="${chain.lotId()}">uuid</span>) —
+        <span class="status-badge"
+              th:classappend="${chain.valid()} ? ' status-ok' : ' status-bad'"
+              th:text="${chain.valid()} ? 'VERIFIED' : 'TAMPERED'">VERIFIED</span>
+      </summary>
+      <div class="data-table-wrap" style="margin-top: 0.75rem;">
+        <table>
+          <thead>
+          <tr>
+            <th>Seq</th>
+            <th>Event type</th>
+            <th>Occurred at</th>
+            <th>Stored SHA-256 hash</th>
+            <th>Status</th>
+          </tr>
+          </thead>
+          <tbody>
+          <tr th:each="entry : ${chain.entries()}">
+            <td th:text="${entry.sequenceNo()}">1</td>
+            <td th:text="${entry.eventTypeCode()}">RECEIVE</td>
+            <td th:text="${entry.occurredAt()}">2026-12-01T00:00:00Z</td>
+            <td class="hash" th:text="${entry.storedHashHex()}">abc</td>
+            <td>
+              <span class="status-badge"
+                    th:classappend="${entry.status() == 'VALID'} ? ' status-ok' : ' status-bad'"
+                    th:text="${entry.status()}">VALID</span>
+            </td>
+          </tr>
+          </tbody>
+        </table>
+      </div>
+    </details>
+  </div>
+</section>
+</html>

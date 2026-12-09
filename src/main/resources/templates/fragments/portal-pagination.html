@@ -1,0 +1,16 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<nav th:fragment="pager(baseUrl, pageResult, totalPages)" class="pagination" aria-label="Pagination"
+     th:if="${pageResult.totalElements() > 0}">
+  <span>
+    Page <strong th:text="${pageResult.page() + 1}">1</strong> of <strong th:text="${totalPages}">1</strong>
+    (<span th:text="${pageResult.totalElements()}">0</span> total)
+  </span>
+  <div class="pagination-links">
+    <a class="btn btn-secondary" th:if="${pageResult.page() > 0}"
+       th:href="@{${baseUrl}(page=${pageResult.page() - 1}, size=${pageResult.size()})}">Previous</a>
+    <a class="btn btn-secondary" th:if="${pageResult.page() + 1 < totalPages}"
+       th:href="@{${baseUrl}(page=${pageResult.page() + 1}, size=${pageResult.size()})}">Next</a>
+  </div>
+</nav>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/portal :: shell(~{::section}, 'Quality Findings')}">
+<section>
+  <p class="eyebrow">Auditor Compliance Console</p>
+  <h1>Quality findings</h1>
+  <p class="lead">Filter open mass-balance, orphan-lot, overclaim, and expired-certificate findings across all brands.</p>
+
+  <form class="panel form-grid" method="get" th:action="@{/auditor/findings}">
+    <div>
+      <label for="type">Finding type</label>
+      <select id="type" name="type">
+        <option value="">All types</option>
+        <option value="OVERCLAIMED_CONTENT" th:selected="${selectedType == 'OVERCLAIMED_CONTENT'}">OVERCLAIMED_CONTENT</option>
+        <option value="EXPIRED_CERTIFICATE" th:selected="${selectedType == 'EXPIRED_CERTIFICATE'}">EXPIRED_CERTIFICATE</option>
+        <option value="EXCESS_PROCESS_LOSS" th:selected="${selectedType == 'EXCESS_PROCESS_LOSS'}">EXCESS_PROCESS_LOSS</option>
+        <option value="ORPHAN_LOT" th:selected="${selectedType == 'ORPHAN_LOT'}">ORPHAN_LOT</option>
+      </select>
+    </div>
+    <div>
+      <label for="severity">Severity</label>
+      <select id="severity" name="severity">
+        <option value="">All severities</option>
+        <option value="HIGH" th:selected="${selectedSeverity == 'HIGH'}">HIGH</option>
+        <option value="MEDIUM" th:selected="${selectedSeverity == 'MEDIUM'}">MEDIUM</option>
+        <option value="LOW" th:selected="${selectedSeverity == 'LOW'}">LOW</option>
+      </select>
+    </div>
+    <div>
+      <button type="submit">Apply filters</button>
+    </div>
+  </form>
+
+  <div class="data-table-wrap">
+    <table>
+      <thead>
+      <tr>
+        <th>Type</th>
+        <th>Severity</th>
+        <th>Status</th>
+        <th>Brand</th>
+        <th>Lot</th>
+        <th>Detected</th>
+        <th>Details</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:if="${findings.content().isEmpty()}">
+        <td colspan="7">No open quality findings match the selected filters.</td>
+      </tr>
+      <tr th:each="item : ${findings.content()}">
+        <td><strong th:text="${item.type()}">ORPHAN_LOT</strong></td>
+        <td><span class="status-badge status-bad" th:text="${item.severity()}">HIGH</span></td>
+        <td th:text="${item.status()}">OPEN</td>
+        <td class="hash" th:text="${item.brandId()}">brand</td>
+        <td>
+          <a th:if="${item.lotId() != null}" class="hash"
+             th:href="@{/auditor/integrity(lotId=${item.lotId()})}"
+             th:text="${item.lotId()}">lot</a>
+          <span th:if="${item.lotId() == null}">—</span>
+        </td>
+        <td th:text="${item.detectedAt()}">time</td>
+        <td class="hash" th:text="${item.details()}">{}</td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <nav class="pagination" aria-label="Pagination" th:if="${findings.totalElements() > 0}">
+    <span>
+      Page <strong th:text="${findings.page() + 1}">1</strong> of <strong th:text="${totalPages}">1</strong>
+      (<span th:text="${findings.totalElements()}">0</span> findings)
+    </span>
+    <div class="pagination-links">
+      <a class="btn btn-secondary" th:if="${findings.page() > 0}"
+         th:href="@{/auditor/findings(page=${findings.page() - 1}, size=${findings.size()}, type=${selectedType}, severity=${selectedSeverity})}">Previous</a>
+      <a class="btn btn-secondary" th:if="${findings.page() + 1 < totalPages}"
+         th:href="@{/auditor/findings(page=${findings.page() + 1}, size=${findings.size()}, type=${selectedType}, severity=${selectedSeverity})}">Next</a>
+    </div>
+  </nav>
+</section>
+</html>

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/portal :: shell(~{::section}, 'Brand Lots')}">
+<section>
+  <p class="eyebrow">Brand Trace Explorer</p>
+  <h1>Lots</h1>
+  <p class="lead">Inspect brand-scoped material and garment lots, then launch backward or forward lineage traces.</p>
+
+  <form class="panel form-grid" method="get" th:action="@{/brand/lots}">
+    <div th:if="${accessibleBrands.size() > 1}">
+      <label for="brandId">Brand</label>
+      <select id="brandId" name="brandId">
+        <option th:each="b : ${accessibleBrands}" th:value="${b}" th:text="${b}" th:selected="${b == activeBrandId}">brand</option>
+      </select>
+    </div>
+    <input th:if="${accessibleBrands.size() == 1 and activeBrandId != null}" type="hidden" name="brandId" th:value="${activeBrandId}">
+    <div>
+      <label for="q">Search lot code, kind, or state</label>
+      <input id="q" name="q" type="search" th:value="${query}" placeholder="e.g. FAB-001 or PACKED">
+    </div>
+    <div>
+      <button type="submit">Filter lots</button>
+    </div>
+  </form>
+
+  <div class="data-table-wrap">
+    <table>
+      <thead>
+      <tr>
+        <th>Lot code</th>
+        <th>Kind</th>
+        <th>State</th>
+        <th>Quantity</th>
+        <th>Mass (kg)</th>
+        <th>Pieces</th>
+        <th>Trace</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:if="${lots.content().isEmpty()}">
+        <td colspan="7">No lots found in this scope.</td>
+      </tr>
+      <tr th:each="lot : ${lots.content()}">
+        <td><strong th:text="${lot.lotCode()}">LOT-1</strong></td>
+        <td th:text="${lot.lotKindCode()}">FABRIC</td>
+        <td><span class="status-badge status-ok" th:text="${lot.lifecycleStateCode()}">ACTIVE</span></td>
+        <td th:text="${lot.quantity() + ' ' + lot.unitCode()}">10 kg</td>
+        <td th:text="${lot.massKg() != null ? lot.massKg() : '—'}">10</td>
+        <td th:text="${lot.pieceCount() != null ? lot.pieceCount() : '—'}">—</td>
+        <td>
+          <a th:href="@{/brand/trace(lotId=${lot.id()}, direction='backward', depth=6, brandId=${activeBrandId})}">Backward</a> ·
+          <a th:href="@{/brand/trace(lotId=${lot.id()}, direction='forward', depth=6, brandId=${activeBrandId})}">Forward</a>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <nav class="pagination" aria-label="Pagination" th:if="${lots.totalElements() > 0}">
+    <span>
+      Page <strong th:text="${lots.page() + 1}">1</strong> of <strong th:text="${totalPages}">1</strong>
+      (<span th:text="${lots.totalElements()}">0</span> lots)
+    </span>
+    <div class="pagination-links">
+      <a class="btn btn-secondary" th:if="${lots.page() > 0}"
+         th:href="@{/brand/lots(page=${lots.page() - 1}, size=${lots.size()}, q=${query}, brandId=${activeBrandId})}">Previous</a>
+      <a class="btn btn-secondary" th:if="${lots.page() + 1 < totalPages}"
+         th:href="@{/brand/lots(page=${lots.page() + 1}, size=${lots.size()}, q=${query}, brandId=${activeBrandId})}">Next</a>
+    </div>
+  </nav>
+</section>
+</html>

@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/portal :: shell(~{::section}, 'Trace Explorer')}">
+<section>
+  <p class="eyebrow">Brand Trace Explorer</p>
+  <h1>Supply-chain lineage</h1>
+  <p class="lead">Trace upstream provenance or downstream allocations up to 6 hops using a server-rendered SVG DAG and accessible path list.</p>
+
+  <form class="panel form-grid" method="get" th:action="@{/brand/trace}">
+    <input th:if="${activeBrandId != null}" type="hidden" name="brandId" th:value="${activeBrandId}">
+    <div>
+      <label for="lotId">Select lot</label>
+      <select id="lotId" name="lotId">
+        <option value="">-- Choose a lot --</option>
+        <option th:each="item : ${lotChoices}"
+                th:value="${item.id()}"
+                th:selected="${selectedLotId != null and item.id().equals(selectedLotId)}"
+                th:text="${item.lotCode() + ' (' + item.lotKindCode() + ' · ' + item.lifecycleStateCode() + ')'}">
+          LOT-1
+        </option>
+      </select>
+    </div>
+    <div>
+      <label for="lotCode">Or enter lot code</label>
+      <input id="lotCode" name="lotCode" type="text" th:value="${lotCodeInput}" placeholder="e.g. FAB-001">
+    </div>
+    <div>
+      <label for="direction">Direction</label>
+      <select id="direction" name="direction">
+        <option value="backward" th:selected="${direction == 'backward'}">Backward (upstream)</option>
+        <option value="forward" th:selected="${direction == 'forward'}">Forward (downstream)</option>
+      </select>
+    </div>
+    <div>
+      <label for="depth">Max depth (1–6)</label>
+      <input id="depth" name="depth" type="number" min="1" max="6" th:value="${depth}">
+    </div>
+    <div>
+      <button type="submit">Run trace</button>
+    </div>
+  </form>
+
+  <div th:if="${traceView != null}">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <strong th:text="${traceView.focusLot().lotCode()}">LOT-1</strong>
+        <span>Selected lot</span>
+      </div>
+      <div class="kpi-card">
+        <strong th:text="${traceView.trace().direction()}">backward</strong>
+        <span>Direction</span>
+      </div>
+      <div class="kpi-card">
+        <strong th:text="${dag.nodes().size()}">1</strong>
+        <span>Lots in graph</span>
+      </div>
+      <div class="kpi-card">
+        <strong th:text="${dag.pathRows().size()}">0</strong>
+        <span>Trace paths</span>
+      </div>
+    </div>
+
+    <h2>Lineage graph (SVG DAG)</h2>
+    <div class="dag-wrap">
+      <svg xmlns="http://www.w3.org/2000/svg"
+           role="img"
+           aria-label="Supply-chain lineage directed acyclic graph"
+           th:attr="viewBox=${'0 0 ' + dag.width() + ' ' + dag.height()}, width=${dag.width()}, height=${dag.height()}">
+        <defs>
+          <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5"
+                  markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#17201B"/>
+          </marker>
+        </defs>
+        <g th:each="edge : ${dag.edges()}" class="dag-edge">
+          <title th:text="${edge.tooltip()}">Edge</title>
+          <line th:attr="x1=${edge.x1()}, y1=${edge.y1()}, x2=${edge.x2()}, y2=${edge.y2()}"
+                marker-end="url(#arrow)"/>
+          <text th:attr="x=${edge.labelX()}, y=${edge.labelY()}" text-anchor="middle"
+                th:text="${edge.label()}">CUT</text>
+        </g>
+        <g th:each="node : ${dag.nodes()}"
+           th:class="${node.focus()} ? 'dag-node dag-node-focus' : 'dag-node'">
+          <title th:text="${node.tooltip()}">Node</title>
+          <rect th:attr="x=${node.x()}, y=${node.y()}, width=${node.width()}, height=${node.height()}" rx="2"/>
+          <text th:attr="x=${node.x() + 10}, y=${node.y() + 23}" th:text="${node.lotCode()}">LOT-1</text>
+          <text class="dag-sub" th:attr="x=${node.x() + 10}, y=${node.y() + 40}"
+                th:text="${node.focus() ? 'Selected focus lot' : 'Hop level ' + node.column()}">Hop</text>
+        </g>
+      </svg>
+    </div>
+
+    <h2>Accessible trace paths</h2>
+    <p class="lead" th:if="${dag.pathRows().isEmpty()}">
+      No parent or child edges found in the selected direction for this lot.
+    </p>
+    <ol class="trace-paths" th:if="${!dag.pathRows().isEmpty()}">
+      <li th:each="row : ${dag.pathRows()}">
+        <span th:each="step, iter : ${row.steps()}"
+              th:text="${iter.first ? step : ' ' + step}">LOT</span>
+      </li>
+    </ol>
+  </div>
+</section>
+</html>

@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/portal :: shell(~{::section}, 'Sign in')}">
+<section style="max-width: 28rem; margin: 3rem auto;">
+  <p class="eyebrow">Operations authentication</p>
+  <h1>Sign in</h1>
+  <p class="lead">Sign in with your Brand, Factory, or Auditor credentials.</p>
+  <div class="banner banner-error" th:if="${param.error}">Invalid username or password.</div>
+  <div class="banner" th:if="${param.logout}">You have been signed out.</div>
+  <form class="panel" method="post" th:action="@{/login}">
+    <div style="margin-bottom: 1rem;">
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" required autofocus>
+    </div>
+    <div style="margin-bottom: 1.25rem;">
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required>
+    </div>
+    <button type="submit">Sign in</button>
+  </form>
+</section>
+</html>

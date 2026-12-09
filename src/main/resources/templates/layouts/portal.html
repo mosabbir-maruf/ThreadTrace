@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:fragment="shell(content, title)">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title th:text="${title + ' · ThreadTrace Portal'}">ThreadTrace Portal</title>
+  <link rel="stylesheet" href="/css/portal.css">
+</head>
+<body>
+<a class="skip-link" href="#content">Skip to main content</a>
+<header class="portal-header">
+  <a class="wordmark" th:href="@{/brand/lots}">THREAD / TRACE · OPS</a>
+  <nav class="portal-nav" aria-label="Portal sections">
+    <a th:href="@{/brand/lots}" th:classappend="${navSection == 'lots'} ? ' active' : ''"
+       sec:authorize="hasAnyRole('BRAND','AUDITOR')">Lots</a>
+    <a th:href="@{/brand/trace}" th:classappend="${navSection == 'trace'} ? ' active' : ''"
+       sec:authorize="hasAnyRole('BRAND','AUDITOR')">Trace Explorer</a>
+    <a th:href="@{/factory/imports}" th:classappend="${navSection == 'imports'} ? ' active' : ''"
+       sec:authorize="hasAnyRole('FACTORY','BRAND','AUDITOR')">Bulk Imports</a>
+    <a th:href="@{/auditor/integrity}" th:classappend="${navSection == 'integrity'} ? ' active' : ''"
+       sec:authorize="hasRole('AUDITOR')">Integrity</a>
+    <a th:href="@{/auditor/findings}" th:classappend="${navSection == 'findings'} ? ' active' : ''"
+       sec:authorize="hasRole('AUDITOR')">Findings</a>
+    <a th:href="@{/auditor/evidence}" th:classappend="${navSection == 'evidence'} ? ' active' : ''"
+       sec:authorize="hasRole('AUDITOR')">Evidence &amp; Expiry</a>
+    <form th:action="@{/logout}" method="post" sec:authorize="isAuthenticated()" style="display:inline">
+      <button type="submit" class="logout-btn">Sign out</button>
+    </form>
+  </nav>
+</header>
+<main id="content" class="portal-main">
+  <th:block th:replace="${content}"/>
+</main>
+<footer class="portal-footer">
+  <p>ThreadTrace Operational Console — Role-scoped &amp; hash-verified traceability.</p>
+</footer>
+</body>
+</html>

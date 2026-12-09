@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/portal :: shell(~{::section}, 'Resource not found')}">
+<section class="panel" style="max-width: 38rem; margin: 3rem auto;">
+  <p class="eyebrow">404 Not found</p>
+  <h1>Resource unavailable</h1>
+  <p th:text="${message != null ? message : 'The requested resource was not found in your scope.'}">
+    The requested resource was not found in your scope.
+  </p>
+</section>
+</html>

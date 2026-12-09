@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/portal :: shell(~{::section}, 'Import Job Detail')}">
+<section>
+  <p class="eyebrow">Factory Bulk Import Console</p>
+  <h1>Import job summary</h1>
+  <p class="lead">
+    File <strong th:text="${detail.job().originalFilename()}">file.csv</strong>
+    (<span th:text="${detail.job().sourceTypeCode()}">CUTTING_CSV</span>) —
+    <span class="hash" th:text="${detail.job().id()}">id</span>
+  </p>
+
+  <div class="kpi-grid">
+    <div class="kpi-card">
+      <strong>
+        <span class="status-badge"
+              th:classappend="${detail.job().status() == 'COMPLETED'} ? ' status-ok' : (${detail.job().status() == 'PARTIAL'} ? ' status-warn' : ' status-bad')"
+              th:text="${detail.job().status()}">PARTIAL</span>
+      </strong>
+      <span>Job status</span>
+    </div>
+    <div class="kpi-card">
+      <strong th:text="${detail.job().totalRows()}">0</strong>
+      <span>Total rows</span>
+    </div>
+    <div class="kpi-card">
+      <strong th:text="${detail.job().acceptedRows()}">0</strong>
+      <span>Accepted rows</span>
+    </div>
+    <div class="kpi-card">
+      <strong th:text="${detail.job().rejectedRows()}">0</strong>
+      <span>Rejected rows</span>
+    </div>
+  </div>
+
+  <div style="display:flex; gap:0.75rem; flex-wrap:wrap; margin-bottom:1.5rem;">
+    <a class="btn" th:href="@{/factory/imports/{id}/rejections.csv(id=${detail.job().id()}, brandId=${activeBrandId})}">
+      Download Rejection CSV
+    </a>
+    <a class="btn btn-secondary" th:href="@{/factory/imports(brandId=${activeBrandId})}">
+      Back to imports
+    </a>
+  </div>
+
+  <h2>Row-level rejections</h2>
+  <div class="data-table-wrap">
+    <table>
+      <thead>
+      <tr>
+        <th>Row</th>
+        <th>Field</th>
+        <th>Submitted value</th>
+        <th>Error code</th>
+        <th>Explanation</th>
+      </tr>
+      </thead>
+      <tbody>
+      <tr th:if="${detail.rejections().content().isEmpty()}">
+        <td colspan="5">No rejections recorded for this import job.</td>
+      </tr>
+      <tr th:each="rej : ${detail.rejections().content()}">
+        <td th:text="${rej.rowNumber()}">2</td>
+        <td><code th:text="${rej.fieldName()}">output_mass_kg</code></td>
+        <td th:text="${rej.rejectedValue() != null ? rej.rejectedValue() : '—'}">-5</td>
+        <td><span class="status-badge status-bad" th:text="${rej.errorCode()}">INVALID_QUANTITY</span></td>
+        <td th:text="${rej.message()}">Must be greater than zero</td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <nav class="pagination" aria-label="Pagination" th:if="${detail.rejections().totalElements() > 0}">
+    <span>
+      Page <strong th:text="${detail.rejections().page() + 1}">1</strong> of <strong th:text="${totalPages}">1</strong>
+      (<span th:text="${detail.rejections().totalElements()}">0</span> rejections)
+    </span>
+    <div class="pagination-links">
+      <a class="btn btn-secondary" th:if="${detail.rejections().page() > 0}"
+         th:href="@{/factory/imports/{id}(id=${detail.job().id()}, page=${detail.rejections().page() - 1}, size=${detail.rejections().size()}, brandId=${activeBrandId})}">Previous</a>
+      <a class="btn btn-secondary" th:if="${detail.rejections().page() + 1 < totalPages}"
+         th:href="@{/factory/imports/{id}(id=${detail.job().id()}, page=${detail.rejections().page() + 1}, size=${detail.rejections().size()}, brandId=${activeBrandId})}">Next</a>
+    </div>
+  </nav>
+</section>
+</html>
