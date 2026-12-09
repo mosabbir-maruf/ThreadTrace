@@ -27,6 +27,10 @@
 
 ThreadTrace is an apparel supply-chain traceability and Digital Product Passport platform built on PostgreSQL DAG lineage (`app.lot_edges`), immutable SHA-256 event hash chains (`app.lot_event_chain`), proportional mass-balance claim conservation, and Spring Batch 6 factory imports. It publishes versioned consumer passports backed by Redis and Caffeine so public QR pages stay sub-40 KB and 100% available even when PostgreSQL is offline, while isolating confidential supplier commercial data at compile and test time via unrelated audience DTOs and 14 ArchUnit fitness rules.
 
+| Control Plane & Public Passport UI | Interactive REST API (`Swagger UI`) |
+|---|---|
+| ![ThreadTrace UI](public/ThreadTrace-UI.webp) | ![ThreadTrace Swagger UI](public/ThreadTrace-SwaggerUI.webp) |
+
 ## Architecture
 
 ```mermaid
@@ -68,14 +72,6 @@ flowchart LR
 | **Strategy / Rule Engine** | `TransformationRuleService` backed by `app.config_*` DB catalogs | FR3, QA2, QA5 | [`ADR-003`](docs/adr/ADR-003-configuration-driven-domain-catalogs.md) |
 | **Immutable Hash-Chained Ledger** | `app.lot_event_chain` append-only SHA-256 canonical chaining + DB immutability triggers | FR2, QA2 | [`docs/architecture.md`](docs/architecture.md) |
 | **Domain Event Observer** | `CertificateExpiredEvent` -> `PassportRefreshListener` (versioned immutable `v+1` rebuild) | FR5, FR7 | [`docs/patterns.md`](docs/patterns.md) |
-
----
-
-## Interface Preview
-
-| Control Plane & Public Passport UI | Interactive REST API (`Swagger UI`) |
-|---|---|
-| ![ThreadTrace UI](public/ThreadTrace-UI.webp) | ![ThreadTrace Swagger UI](public/ThreadTrace-SwaggerUI.webp) |
 
 ---
 
