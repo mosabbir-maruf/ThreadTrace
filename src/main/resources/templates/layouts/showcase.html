@@ -90,8 +90,12 @@
     themeBtn.addEventListener('click', () => setTheme(!document.documentElement.classList.contains('dark')));
   }
 
-  // 3. Copy buttons for pre blocks
+  // 3. Copy buttons for pre blocks (wrapped so horizontal scroll & line-1 text never collide with button)
   document.querySelectorAll('.section pre').forEach(pre => {
+    const wrap = document.createElement('div');
+    wrap.className = 'pre-wrap';
+    pre.parentNode.insertBefore(wrap, pre);
+    wrap.appendChild(pre);
     const btn = document.createElement('button');
     btn.className = 'copy-btn';
     btn.title = 'Copy code';
@@ -113,7 +117,7 @@
         }, 1600);
       });
     });
-    pre.appendChild(btn);
+    wrap.appendChild(btn);
   });
 
   // 4. Mirror left sidebar sections into mobile drawer
