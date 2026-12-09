@@ -1,6 +1,21 @@
-# ThreadTrace Verification & Evidence Report (C9)
+<div align="center">
 
-All measurements below were captured from real executions inside Docker (`maven:3.9.11-eclipse-temurin-21`, Testcontainers PostgreSQL 17 / Redis 7.4, and the live 3-container Docker Compose stack with `grafana/k6:0.55.0`).
+<img src="../src/main/resources/static/favicon.svg" width="64" height="64" alt="ThreadTrace logo" />
+
+# ThreadTrace Evidence Report
+
+**Measured QA1–QA5 Benchmarks, Query Plans, DB-Down Load Results & Footprint Proof (C9).**
+
+[![doc C9](https://img.shields.io/badge/deliverable-C9%20Evidence-1A365D?style=flat)](../README.md)
+[![home README](https://img.shields.io/badge/back-README-4A4A4A?style=flat)](../README.md)
+[![tests 57 Passed](https://img.shields.io/badge/tests-57%2F57%20Passed-0E5A36?style=flat)](../pom.xml)
+[![load Grafana k6](https://img.shields.io/badge/load-Grafana%20k6-7D64FF?style=flat&logo=k6&logoColor=white)](../k6/trace-six-levels.js)
+
+</div>
+
+## Overview
+
+This report captures raw measured verification outputs across all quality attributes (`QA1`–`QA5`), container memory utilization (`docker stats --no-stream`), Spring Boot Actuator / Prometheus telemetry, structured Brave `traceId` logging, and real defects caught and resolved during live runs. All measurements were executed inside Docker (`maven:3.9.11-eclipse-temurin-21`, Testcontainers PostgreSQL 17 / Redis 7.4, and Docker Compose with `grafana/k6:0.55.0`).
 
 ---
 

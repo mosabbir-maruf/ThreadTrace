@@ -1,6 +1,20 @@
-# Checkpoint Change-Request Log (C10)
+<div align="center">
 
-Template for documenting mid-project / checkpoint extension requests while demonstrating architectural isolation (QA5).
+<img src="../src/main/resources/static/favicon.svg" width="64" height="64" alt="ThreadTrace logo" />
+
+# Checkpoint Change-Request Log
+
+**Mid-Project Extension Log & Architectural Isolation Matrix (C10 / QA5).**
+
+[![doc C10](https://img.shields.io/badge/deliverable-C10%20Change%20Log-1A365D?style=flat)](../README.md)
+[![home README](https://img.shields.io/badge/back-README-4A4A4A?style=flat)](../README.md)
+[![qa5 Verify QA5](https://img.shields.io/badge/qa5-Verify%20Adaptability-0E5A36?style=flat)](../scripts/verify-qa5-adaptability.sh)
+
+</div>
+
+## Overview
+
+This log provides a ready-to-fill record for mid-project or defense checkpoint change requests to demonstrate ThreadTrace's **QA5 adaptability**. It tracks whether a new requirement is fulfilled purely via configuration catalogs (`/api/v1/admin/config/*`), additive SPI extensions (`PassportSectionContributor`, `ImportSourceAdapter`, `@Profile` storage adapter), or core domain edits—keeping core DAG lineage and mass-balance conservation untouched.
 
 ---
 

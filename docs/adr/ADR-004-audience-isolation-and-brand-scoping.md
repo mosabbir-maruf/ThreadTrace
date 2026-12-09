@@ -1,4 +1,23 @@
+<div align="center">
+
+<img src="../../src/main/resources/static/favicon.svg" width="64" height="64" alt="ThreadTrace logo" />
+
 # ADR-004: Audience Isolation, Unrelated DTOs & Brand Scoping
+
+**Compile-Time & Runtime Tenant/Confidentiality Enforcement (FR8, QA3).**
+
+[![status Accepted](https://img.shields.io/badge/status-Accepted-0E5A36?style=flat)](ADR-004-audience-isolation-and-brand-scoping.md)
+[![qa QA3 Confidentiality](https://img.shields.io/badge/qa-QA3%20Zero%20Leaks-1A365D?style=flat)](../../scripts/verify-qa3-confidentiality.sh)
+[![arch 14 ArchUnit Rules](https://img.shields.io/badge/archunit-14%20Rules%20Pass-2B6CB0?style=flat)](../../src/test/java/com/threadtrace/architecture/ArchitectureTest.java)
+[![home README](https://img.shields.io/badge/back-README-4A4A4A?style=flat)](../../README.md)
+
+</div>
+
+## Overview
+
+This ADR documents how ThreadTrace isolates consumer, brand/factory, and auditor data at both compile/test time and runtime using completely unrelated audience DTO hierarchies, `AudienceProtectionProxy`, `BrandScopeResolver` (`404` cross-brand denial), three isolated Spring Security filter chains, and ArchUnit structural guards.
+
+---
 
 - **Status:** Accepted
 - **Date:** 2026-12-09

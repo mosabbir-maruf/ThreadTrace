@@ -1,4 +1,22 @@
-# ADR-003: Configuration-Driven Domain Catalogs & Extensible Passports
+<div align="center">
+
+<img src="../../src/main/resources/static/favicon.svg" width="64" height="64" alt="ThreadTrace logo" />
+
+# ADR-003: Configuration-Driven Catalogs & Extensible Passports
+
+**Dynamic Domain Catalogs & `PassportSectionContributor` SPI With Zero Core Edits (QA5).**
+
+[![status Accepted](https://img.shields.io/badge/status-Accepted-0E5A36?style=flat)](ADR-003-configuration-driven-domain-catalogs.md)
+[![qa QA5 Adaptability](https://img.shields.io/badge/qa-QA5%20Extensibility-1A365D?style=flat)](../../scripts/verify-qa5-adaptability.sh)
+[![home README](https://img.shields.io/badge/back-README-4A4A4A?style=flat)](../../README.md)
+
+</div>
+
+## Overview
+
+This ADR explains how ThreadTrace achieves **QA5** adaptability using PostgreSQL-backed `app.config_*` rule catalogs and Spring-injected `PassportSectionContributor` beans instead of hardcoded Java enums. New process steps, certification types, emission factors, and passport sections deploy with zero edits to lineage or mass-balance code.
+
+---
 
 - **Status:** Accepted
 - **Date:** 2026-12-09

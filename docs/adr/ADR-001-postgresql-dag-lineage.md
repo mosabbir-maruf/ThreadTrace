@@ -1,4 +1,23 @@
+<div align="center">
+
+<img src="../../src/main/resources/static/favicon.svg" width="64" height="64" alt="ThreadTrace logo" />
+
 # ADR-001: PostgreSQL DAG Lineage & Indexed Recursive CTE
+
+**Bidirectional Supply-Chain Graph Traversal Inside a 3-Container Footprint (QA1).**
+
+[![status Accepted](https://img.shields.io/badge/status-Accepted-0E5A36?style=flat)](ADR-001-postgresql-dag-lineage.md)
+[![qa QA1 Scale](https://img.shields.io/badge/qa-QA1%20Trace%20%3C2s-1A365D?style=flat)](../../scripts/verify-qa1-scale.sh)
+[![db PostgreSQL 17](https://img.shields.io/badge/db-PostgreSQL%2017-4169E1?style=flat&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
+[![home README](https://img.shields.io/badge/back-README-4A4A4A?style=flat)](../../README.md)
+
+</div>
+
+## Overview
+
+This Architecture Decision Record explains why ThreadTrace models apparel production DAGs in PostgreSQL (`app.lot_edges` with bidirectional covering indexes and `WITH RECURSIVE` CTEs) rather than adding Neo4j or eagerly maintaining a materialized transitive-closure projection table. It documents context, rejected alternatives, live 200k-lot / 2M-event benchmark evidence, and operational trade-offs.
+
+---
 
 - **Status:** Accepted
 - **Date:** 2026-12-09
@@ -23,18 +42,18 @@ Garment supply chains form directed acyclic graphs (DAGs) with 1-to-N splits (`C
 
 Adopt **Option 1** (`app.lot_edges` with bidirectional composite covering indexes `ix_lot_edges_child` and `ix_lot_edges_parent` and bounded `WITH RECURSIVE` CTEs in `JdbcPhaseThreeRepository.trace(...)` and `JdbcThreadTraceRepository.upstreamLots(...)`), keeping Option 2 (`trace_closure_projection`) deferred unless benchmarks exceed the 2.0s SLA.
 
-## Measured Evidence (200,015 Lots / 2,000,014 Events / 200,010 Edges)
+## Measured Evidence (200,020 Lots / 2,000,019 Events / 200,011 Edges)
 
 Executed via `./scripts/verify-qa1-scale.sh` against PostgreSQL 17 (`mem_limit: 1g`):
 
 | Benchmark / Query Plan | Buffers | Measured Execution / API Latency |
 |---|---|---|
-| Forced Sequential Scan Baseline (`enable_indexscan=off`, Backward 6 levels) | `shared hit=20702` | **124.486 ms** (SQL) |
-| Indexed Recursive CTE (`ix_lot_edges_child`, Backward 6 levels) | `shared hit=15 read=13` | **2.055 ms** (SQL — **60.6x faster**, **739x fewer buffer touches**) |
-| Indexed Recursive CTE (`ix_lot_edges_parent`, Forward 6 levels) | `shared hit=30 read=14` | **3.018 ms** (SQL) |
-| End-to-End `k6` HTTP API (`10 VUs`, `200` iterations, `400` backward+forward calls) | — | **avg 330.44 ms**, **p95 417.91 ms** (`< 2000 ms` SLA, `0%` errors) |
+| Forced Sequential Scan Baseline (`enable_indexscan=off`, Backward 6 levels) | `shared hit=20702` | **101.656 ms** (SQL) |
+| Indexed Recursive CTE (`ix_lot_edges_child`, Backward 6 levels) | `shared hit=15 read=13` | **5.369 ms** (SQL — **18.9x faster**, **739x fewer buffer touches**) |
+| Indexed Recursive CTE (`ix_lot_edges_parent`, Forward 6 levels) | `shared hit=30 read=14` | **4.026 ms** (SQL) |
+| End-to-End `k6` HTTP API (`10 VUs`, `200` iterations, `400` backward+forward calls) | — | **avg 24.06 ms**, **p95 34.02 ms** (`409.72 req/s`, `< 2000 ms` SLA, `0%` errors) |
 
-*(Note: Most of the 330 ms HTTP latency comes from stateless HTTP Basic BCrypt password verification per request rather than PostgreSQL, which executes the 6-level recursive CTE in 2–3 ms.)*
+*(Note: Adding batch `= ANY(?)` repository queries and short-TTL Caffeine user/HMAC credential caching reduced API p95 latency from `417.91 ms` to `34.02 ms`.)*
 
 ## Consequences
 

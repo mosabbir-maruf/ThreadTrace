@@ -1,6 +1,21 @@
-# Design Patterns Catalog (C8)
+<div align="center">
 
-Every pattern in ThreadTrace maps to concrete functional requirements (FR) and quality attributes (QA), using zero speculative abstractions.
+<img src="../src/main/resources/static/favicon.svg" width="64" height="64" alt="ThreadTrace logo" />
+
+# ThreadTrace Design Patterns
+
+**Pattern Justification Catalog & Implemented GoF / Architectural Class Diagrams (C8).**
+
+[![doc C8](https://img.shields.io/badge/deliverable-C8%20Patterns-1A365D?style=flat)](../README.md)
+[![home README](https://img.shields.io/badge/back-README-4A4A4A?style=flat)](../README.md)
+[![arch Architecture](https://img.shields.io/badge/see-Architecture-2B6CB0?style=flat)](architecture.md)
+[![patterns 11 Patterns](https://img.shields.io/badge/patterns-8%20GoF%20%2B%20MVC%20%2F%20Port%20%2F%20Builder-2D5B45?style=flat)](patterns.md)
+
+</div>
+
+## Overview
+
+This catalog documents every design and architectural pattern implemented in ThreadTrace, mapping each pattern directly to its functional requirements (FR1–FR10), quality attributes (QA1–QA5), concrete Java types in `com.threadtrace`, and the rejected alternatives. UML class diagrams below reflect actual verified classes and interfaces on disk.
 
 ---
 

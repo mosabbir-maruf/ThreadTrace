@@ -1,7 +1,22 @@
+<div align="center">
+
+<img src="../src/main/resources/static/favicon.svg" width="64" height="64" alt="ThreadTrace logo" />
+
 # AI Usage Log
 
-ThreadTrace records material AI-assisted design and implementation work for review.
-All generated changes remain subject to human review, tests, and the project architecture rules.
+**Traceable Record of AI-Assisted Design, Human Review Checkpoints & Bug Fixes (C11).**
+
+[![doc C11](https://img.shields.io/badge/deliverable-C11%20AI%20Log-1A365D?style=flat)](../README.md)
+[![home README](https://img.shields.io/badge/back-README-4A4A4A?style=flat)](../README.md)
+[![evidence Evidence Report](https://img.shields.io/badge/see-Evidence%20Report-2B6CB0?style=flat)](evidence-report.md)
+
+</div>
+
+## Overview
+
+This log records material AI-assisted engineering design decisions, human verification checkpoints, and concrete defects caught and resolved across schema design, Spring Batch 6 bulk imports, Thymeleaf passport rendering, observability wiring, and live benchmark runs. Every AI-generated change remained subject to code inspection, ArchUnit boundaries, and full Testcontainers verification.
+
+---
 
 ## Pre-implementation design review
 

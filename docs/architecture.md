@@ -1,6 +1,21 @@
-# ThreadTrace Architecture (C7)
+<div align="center">
 
-ThreadTrace is a single-module Java 21 / Spring Boot 4.0.10 modular monolith using hexagonal package boundaries enforced at build/test time by ArchUnit (`com.threadtrace.architecture.ArchitectureTest`).
+<img src="../src/main/resources/static/favicon.svg" width="64" height="64" alt="ThreadTrace logo" />
+
+# ThreadTrace Architecture
+
+**C4 System Views, Hexagonal Boundaries, ArchUnit Guardrails & Mini-ATAM Utility Tree (C7).**
+
+[![doc C7](https://img.shields.io/badge/deliverable-C7%20Architecture-1A365D?style=flat)](../README.md)
+[![home README](https://img.shields.io/badge/back-README-4A4A4A?style=flat)](../README.md)
+[![arch 14 ArchUnit Rules](https://img.shields.io/badge/archunit-14%20Rules%20Pass-2B6CB0?style=flat)](../src/test/java/com/threadtrace/architecture/ArchitectureTest.java)
+[![runtime Docker Compose](https://img.shields.io/badge/stack-App%20%2B%20PG17%20%2B%20Redis%207.4-2496ED?style=flat&logo=docker&logoColor=white)](../docker-compose.yml)
+
+</div>
+
+## Overview
+
+This document defines the structural architecture of ThreadTrace as a Java 21 / Spring Boot 4.0.10 modular monolith deployed across a 3-container Docker Compose stack (`app`, `postgres`, `redis`, with optional `minio` profile). It covers C4 Context, Container, and Component diagrams, hexagonal package boundaries enforced by `ArchitectureTest`, and the Mini-ATAM quality-attribute utility tree mapping QA1–QA5 stimuli, responses, sensitivity points, and trade-offs.
 
 ---
 
