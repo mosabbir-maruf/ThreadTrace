@@ -1,3 +1,18 @@
+@font-face {
+  font-family: 'Geist';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/css/fonts/geist-latin-wght-normal.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Geist Mono';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/css/fonts/geist-mono-latin-wght-normal.woff2') format('woff2');
+}
+
 :root {
   --bg:       #f7f5f1;
   --surface:  #eeebe6;

@@ -65,7 +65,8 @@
     </section>
 
     <section class="section" id="tests">
-      <div class="section-label"><span>01 · Automated Test Suite (<code>mvn -B -ntp test</code>)</span></div>
+      <div class="section-label"><span>01 · Automated Test Suite</span></div>
+      <h2>Maven, ArchUnit &amp; Testcontainers Verification</h2>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>Test Suite</th><th>Count</th><th>Scope Verified</th><th>Status</th></tr></thead>
@@ -83,23 +84,25 @@
     </section>
 
     <section class="section" id="qa1">
-      <div class="section-label">02 · QA1 — 200,015 Lots / 2,000,014 Events Scale &amp; Traceability</div>
+      <div class="section-label"><span>02 · QA1 — 200k Scale &amp; Traceability</span></div>
+      <h2>Recursive CTE Plans &amp; k6 Load Test</h2>
       <p>Verified via <code>./scripts/verify-qa1-scale.sh</code> against <strong>200,015 lots</strong>, <strong>2,000,014 events</strong>, <strong>200,010 edges</strong>, and <strong>2,000,024 hash chain entries</strong>.</p>
       <div class="tbl-wrap">
         <table>
-          <thead><tr><th>Benchmark / Plan</th><th>Buffers Touched</th><th>Measured Latency</th><th>Notes</th></tr></thead>
+          <thead><tr><th>Benchmark / Plan</th><th>Buffers</th><th>Latency</th><th>Summary</th></tr></thead>
           <tbody>
-          <tr><td>Forced Seq Scan Baseline (Backward 6 hops)</td><td class="mono">shared hit=20702</td><td class="mono">124.486 ms</td><td><code>enable_indexscan=off</code>, <code>enable_bitmapscan=off</code></td></tr>
-          <tr><td><strong>Indexed Recursive CTE (Backward 6 hops)</strong></td><td class="mono">shared hit=15 read=13</td><td class="mono"><strong>2.055 ms</strong></td><td><span class="tag tag-ok">60.6x faster · 739x fewer buffers</span></td></tr>
-          <tr><td><strong>Indexed Recursive CTE (Forward 6 hops)</strong></td><td class="mono">shared hit=30 read=14</td><td class="mono"><strong>3.018 ms</strong></td><td>Uses covering index <code>ix_lot_edges_parent</code></td></tr>
-          <tr><td><strong>k6 HTTP Trace (10 VUs, 200 iters, 400 reqs)</strong></td><td class="mono">0.00% failed</td><td class="mono"><strong>p95 = 417.91 ms</strong></td><td>avg 330.44 ms · max 478.27 ms · 800/800 checks (&lt; 2000 ms SLA)</td></tr>
+          <tr><td>Forced Seq Scan Baseline (Backward 6 hops)</td><td class="mono">hit=20702</td><td class="mono">124.486 ms</td><td><code>enable_indexscan=off</code></td></tr>
+          <tr><td><strong>Indexed Recursive CTE (Backward 6 hops)</strong></td><td class="mono">hit=15 read=13</td><td class="mono"><strong>2.055 ms</strong></td><td><span class="tag tag-ok">60.6x faster</span></td></tr>
+          <tr><td><strong>Indexed Recursive CTE (Forward 6 hops)</strong></td><td class="mono">hit=30 read=14</td><td class="mono"><strong>3.018 ms</strong></td><td>Index <code>ix_lot_edges_parent</code></td></tr>
+          <tr><td><strong>k6 HTTP Trace (10 VUs, 400 reqs)</strong></td><td class="mono">0.00% err</td><td class="mono"><strong>p95 417.91 ms</strong></td><td>avg 330.44 ms · 800/800 checks (&lt; 2s SLA)</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
     <section class="section" id="qa2">
-      <div class="section-label">03 · QA2 — Mass Balance, Proportional Conservation &amp; Claim Integrity</div>
+      <div class="section-label"><span>03 · QA2 — Claim &amp; Mass-Balance Integrity</span></div>
+      <h2>Loss Blocking, Proportional Scaling &amp; Orphan Checks</h2>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>Scenario Tested</th><th>Observed System Response</th><th>Status</th></tr></thead>
@@ -114,7 +117,8 @@
     </section>
 
     <section class="section" id="qa3">
-      <div class="section-label">04 · QA3 — Audience Isolation &amp; Cross-Brand Confidentiality</div>
+      <div class="section-label"><span>04 · QA3 — Audience Isolation</span></div>
+      <h2>Sentinel Scans &amp; Cross-Brand Refusal</h2>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>Surface / Attack Vector</th><th>Measured Check</th><th>Result</th></tr></thead>
@@ -128,34 +132,37 @@
     </section>
 
     <section class="section" id="qa4">
-      <div class="section-label">05 · QA4 — Real PostgreSQL Shutdown Survival &amp; Sub-40 KB Weight</div>
+      <div class="section-label"><span>05 · QA4 — Real Database Shutdown Survival</span></div>
+      <h2>Sub-40 KB Weight &amp; Offline k6 Benchmark</h2>
       <p>Verified via <code>./scripts/verify-qa4-db-down.sh</code> with <code>docker compose stop postgres</code> active during the entire HTTP &amp; k6 run.</p>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>Check / Endpoint</th><th>Condition</th><th>Observed Outcome</th></tr></thead>
           <tbody>
-          <tr><td>Uncompressed HTML + CSS weight (<code>/p/PP-DEMO-001</code>)</td><td>No external CDNs or external <code>http(s)://</code> links</td><td class="mono"><strong>9,732 B HTML + 12,397 B CSS = 22,129 B</strong> (54.0% of 40,960 B)</td></tr>
+          <tr><td>Uncompressed HTML + CSS weight (<code>/p/PP-DEMO-001</code>)</td><td>No external CDNs or external <code>http(s)://</code> links</td><td class="mono"><strong>9,732 B HTML + 12,882 B CSS = 22,614 B</strong> (55.2% of 40,960 B)</td></tr>
           <tr><td><code>GET /p/PP-DEMO-001</code>, <code>.json</code>, <code>/qr.svg</code>, <code>/integrity</code></td><td><strong>PostgreSQL container stopped</strong></td><td><span class="tag tag-ok">HTTP 200 OK</span></td></tr>
           <tr><td><code>If-None-Match</code> conditional request</td><td><strong>PostgreSQL container stopped</strong></td><td><span class="tag tag-ok">HTTP 304 Not Modified</span></td></tr>
           <tr><td>Uncached lookup (<code>/p/CACHE-MISS-WHILE-DB-DOWN.json</code>)</td><td><strong>PostgreSQL container stopped</strong></td><td><span class="tag tag-amber">HTTP 503 RFC 9457</span></td></tr>
-          <tr><td>k6 load test during DB outage (<code>10 VUs</code>, <code>300 reqs</code>)</td><td><strong>PostgreSQL container stopped</strong></td><td class="mono"><strong>500/500 checks pass</strong> · avg 15.70 ms · p95 48.78 ms · 620.66 req/s</td></tr>
+          <tr><td>k6 load test during DB outage (<code>10 VUs</code>, <code>300 reqs</code>)</td><td><strong>PostgreSQL container stopped</strong></td><td class="mono"><strong>500/500 checks pass</strong> · avg 17.16 ms · p95 60.74 ms · 571.01 req/s</td></tr>
           </tbody>
         </table>
       </div>
     </section>
 
     <section class="section" id="qa5">
-      <div class="section-label">06 · QA5 — Zero-Code Configuration &amp; Schema Extensibility</div>
+      <div class="section-label"><span>06 · QA5 — Zero-Code Extensibility</span></div>
+      <h2>Dynamic Catalog &amp; SPI Contributor Proof</h2>
       <p>Dynamic registration via <code>/api/v1/admin/config/*</code> created a new claim type, certificate type, process step (<code>QA5_LASER_*</code>), emission factor (<code>2.5 MJ/kg</code>), and loss rule—then immediately executed an event calculating <code>{"totals":{"ENERGY":25.000000000},"perPiece":{"ENERGY":2.500000000}}</code>. Parallel <code>PassportSectionContributor</code> SPI extensibility is proven in <code>PassportBuilderTest</code> and <code>PhaseFourIntegrationTest</code>.</p>
     </section>
 
     <section class="section" id="footprint">
-      <div class="section-label">07 · Container Memory Footprint &amp; Observability</div>
+      <div class="section-label"><span>07 · Runtime Footprint &amp; Observability</span></div>
+      <h2>Docker Memory Utilization &amp; Tracing Logs</h2>
       <div class="sys-grid">
         <div class="sys-item"><span class="sys-k">threadtrace-app-1</span><span class="sys-v">336.8 MiB / 1 GiB (32.89%)</span></div>
         <div class="sys-item"><span class="sys-k">threadtrace-postgres-1</span><span class="sys-v">189.8 MiB / 1 GiB (18.54%)</span></div>
         <div class="sys-item"><span class="sys-k">threadtrace-redis-1</span><span class="sys-v">19.5 MiB / 256 MiB (7.62%)</span></div>
-        <div class="sys-item"><span class="sys-k">Combined Stack RAM</span><span class="sys-v">546.1 MiB / 8,192 MiB (&lt; 7%)</span></div>
+        <div class="sys-item"><span class="sys-k">Combined Stack RAM</span><span class="sys-v">546.1 MiB / 8,192 MiB (&lt;7%)</span></div>
       </div>
       <pre><code>{"@timestamp":"2026-12-09T02:27:19.166Z","logger_name":"com.threadtrace.web.publicsite.PublicPassportController","traceId":"693637d75c05212a367387100b897a6b","spanId":"367387100b897a6b","level":"INFO"}</code></pre>
     </section>

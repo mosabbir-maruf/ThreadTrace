@@ -43,7 +43,8 @@
     </details>
 
     <section class="section">
-      <div class="section-label">01 · System Architecture &amp; Package Topology</div>
+      <div class="section-label"><span>01 · System Architecture &amp; Package Topology</span></div>
+      <h2>Hexagonal Package Layout &amp; Container Stack</h2>
       <p>ThreadTrace follows a strict <strong>Ports &amp; Adapters (Hexagonal)</strong> architecture packaged cleanly inside <code>com.threadtrace</code>, deployed as a <strong>3-container</strong> default Docker Compose stack (<code>app</code>, <code>postgres</code>, <code>redis</code>, plus an optional <code>minio</code> profile).</p>
       <div class="sys-grid">
         <div class="sys-item"><span class="sys-k">com.threadtrace.domain</span><span class="sys-v">Zero Spring/JPA/Redis deps (State, Strategy, Composite, Visitor, Policy)</span></div>
@@ -54,7 +55,8 @@
     </section>
 
     <section class="section" id="archunit">
-      <div class="section-label">02 · 14 Compile &amp; Boundary Rules (<code>ArchitectureTest</code>)</div>
+      <div class="section-label"><span>02 · ArchUnit Boundary Rules</span></div>
+      <h2>14 Architectural Fitness Functions</h2>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>Rule Focus</th><th>Enforced Invariant</th></tr></thead>
@@ -70,7 +72,8 @@
     </section>
 
     <section class="section" id="atam">
-      <div class="section-label">03 · Mini-ATAM Utility Tree &amp; Tradeoffs</div>
+      <div class="section-label"><span>03 · Mini-ATAM Utility Tree</span></div>
+      <h2>Sensitivity Points &amp; Recorded Tradeoffs</h2>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>QA</th><th>Attribute &amp; Priority</th><th>Sensitivity Point</th><th>Recorded Tradeoff</th></tr></thead>
@@ -86,7 +89,8 @@
     </section>
 
     <section class="section" id="adrs">
-      <div class="section-label">04 · Architecture Decision Records (ADR-001 .. ADR-004)</div>
+      <div class="section-label"><span>04 · Architecture Decision Records</span></div>
+      <h2>ADR-001 through ADR-004</h2>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>ADR</th><th>Decision</th><th>Alternatives Rejected &amp; Why</th></tr></thead>
@@ -101,7 +105,8 @@
     </section>
 
     <section class="section" id="patterns">
-      <div class="section-label">05 · Design Patterns Justification Matrix</div>
+      <div class="section-label"><span>05 · Design Patterns Matrix</span></div>
+      <h2>GoF &amp; Architectural Pattern Mapping</h2>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>Pattern</th><th>Concrete Types</th><th>Requirement</th><th>Problem Solved</th></tr></thead>
@@ -121,14 +126,15 @@
     </section>
 
     <section class="section" id="api-security">
-      <div class="section-label">06 · Security Chains &amp; Demo Credentials</div>
+      <div class="section-label"><span>06 · Security Chains &amp; Demo Accounts</span></div>
+      <h2>Three Filter Chains &amp; Tenant Credentials</h2>
       <p>Every request enters one of three strictly ordered <code>SecurityFilterChain</code> beans. All seeded demo accounts use password <code>threadtrace-demo</code>:</p>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>Account</th><th>Role / Scope</th><th>Allowed Surfaces</th></tr></thead>
           <tbody>
-          <tr><td><code>brand_a</code></td><td>Brand User (<code>11111111-1111-1111-1111-111111111111</code>)</td><td>Brand A lots/trace/passports/imports (returns <code>404</code> on Brand B)</td></tr>
-          <tr><td><code>brand_b</code></td><td>Brand User (<code>22222222-2222-2222-2222-222222222222</code>)</td><td>Tenant-isolated Brand B lots &amp; passports</td></tr>
+          <tr><td><code>brand_a</code></td><td>Brand User (<code class="nowrap">11111111-...-1111</code>)</td><td>Brand A lots/trace/passports/imports (returns <code>404</code> on Brand B)</td></tr>
+          <tr><td><code>brand_b</code></td><td>Brand User (<code class="nowrap">22222222-...-2222</code>)</td><td>Tenant-isolated Brand B lots &amp; passports</td></tr>
           <tr><td><code>factory_a</code></td><td>Factory Operator (<code>BRAND_A</code>)</td><td>CSV/XLSX bulk imports, rejection reports</td></tr>
           <tr><td><code>auditor</code></td><td>Compliance Auditor / Admin</td><td>All lots, full hash chains, findings, confidential prices/addresses, dynamic config</td></tr>
           </tbody>
@@ -137,7 +143,8 @@
     </section>
 
     <section class="section" id="operations">
-      <div class="section-label">07 · Operations &amp; Verification Scripts</div>
+      <div class="section-label"><span>07 · Operations &amp; QA Scripts</span></div>
+      <h2>Docker Compose &amp; Verification Commands</h2>
       <pre><code>docker compose up -d --build                 # Start 3-container stack with demo seed data
 ./scripts/verify-qa1-scale.sh                # 200k lots / 2M events + EXPLAIN + k6 (&lt; 2s)
 ./scripts/verify-qa2-claims.sh               # Loss block (422), expired certs, orphan/overclaim
@@ -148,7 +155,8 @@ SPRING_PROFILES_ACTIVE=docker,demo,minio docker compose --profile minio up -d --
     </section>
 
     <section class="section" id="ai-log">
-      <div class="section-label">08 · Change-Request Readiness &amp; Resolved Engineering Bugs</div>
+      <div class="section-label"><span>08 · Change Log &amp; AI Governance</span></div>
+      <h2>Checkpoint Readiness &amp; Resolved Defects</h2>
       <ul>
         <li><strong>Proportional claim conservation under cutting loss:</strong> Fixed <code>TransformationRuleService.propagateClaims(...)</code> so scrap loss scales surviving claim mass proportionally instead of concentrating 80 kg across 94 kg output.</li>
         <li><strong>Chronological journey ordering:</strong> Fixed <code>JdbcPassportRepository.journey(...)</code> to order by <code>MIN(occurred_at)</code> + process sequence instead of alphabetical step code within the same month.</li>
