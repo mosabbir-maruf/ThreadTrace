@@ -144,6 +144,14 @@ All seeded accounts use the password **`threadtrace-demo`**.
 
 ---
 
+## Interface Preview
+
+| Control Plane & Public Passport UI | Interactive REST API (`Swagger UI`) |
+|---|---|
+| ![ThreadTrace UI](public/ThreadTrace-UI.webp) | ![ThreadTrace Swagger UI](public/ThreadTrace-SwaggerUI.webp) |
+
+---
+
 ## Running Tests, QA Benchmarks & Optional Profiles
 
 ### 1. Automated Unit, Architecture & Testcontainers Suite
