@@ -1,24 +1,71 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/public :: shell(~{::main}, 'Integrity · ' + ${passport.styleCode()})}">
-<main id="content" class="main message-page">
-  <header class="page-hdr" style="display:block">
-    <p class="page-eyebrow">Cryptographic Verification Summary</p>
-    <div class="title-row">
-      <h1 class="page-title">Integrity <span>Proof</span></h1>
-      <th:block th:replace="~{fragments/verification-badge :: badge(${passport.integrity().verified()})}"/>
+      th:replace="~{layouts/public :: shell(~{::main}, ${'Integrity · ' + passport.styleCode() + ' · ThreadTrace'})}">
+<main id="content" class="main">
+  <header class="page-hdr">
+    <div>
+      <p class="page-eyebrow">Digital Product Passport // Cryptographic Attestation</p>
+      <div class="title-row">
+        <h1 class="page-title">Integrity <span>Proof</span></h1>
+        <th:block th:replace="~{fragments/verification-badge :: badge(${passport.integrity().verified()})}"/>
+      </div>
+      <p class="page-sub">Tamper-evident SHA-256 chain root anchored across upstream material events and immutable snapshot digests.</p>
+    </div>
+    <div class="page-meta">
+      <div><b>passport</b> <span th:text="${passport.passportCode()}">PP-DEMO-001</span></div>
+      <div><b>style</b> <span th:text="${passport.styleCode()}">OVERSHIRT-AW26</span></div>
+      <div><b>version</b> <span th:text="${'v' + passport.version()}">v1</span></div>
     </div>
   </header>
-  <dl class="integrity-list">
-    <div><dt>Passport ID</dt><dd class="mono" th:text="${passport.passportCode()}">PP-DEMO-001</dd></div>
-    <div><dt>Style Code</dt><dd class="mono" th:text="${passport.styleCode()}">OVERSHIRT-AW26</dd></div>
-    <div><dt>Record Version</dt><dd class="mono" th:text="${'v' + passport.version()}">v1</dd></div>
-    <div><dt>Generated</dt><dd class="mono" th:text="${passport.generatedAt()}">2026-12-09T00:00:00Z</dd></div>
-    <div><dt>Upstream Root Hash</dt><dd class="hash" th:text="${passport.integrity().upstreamRootHash()}">hash</dd></div>
-    <div><dt>Snapshot SHA-256</dt><dd class="hash" th:text="${passport.integrity().snapshotSha256()}">hash</dd></div>
+
+  <dl class="summary" style="margin-top:0">
+    <div class="summary-item">
+      <dt class="s-label">Verification Status</dt>
+      <dd class="s-val" th:style="${passport.integrity().verified() ? 'color:var(--green)' : 'color:var(--amber)'}"
+          th:text="${passport.integrity().verified() ? 'VERIFIED' : 'REVIEW'}">VERIFIED</dd>
+    </div>
+    <div class="summary-item">
+      <dt class="s-label">Passport ID</dt>
+      <dd class="s-val amber" th:text="${passport.passportCode()}">PP-DEMO-001</dd>
+    </div>
+    <div class="summary-item">
+      <dt class="s-label">Snapshot Version</dt>
+      <dd class="s-val" th:text="${passport.version() < passport.availableVersions().size() ? 'v' + passport.version() + ' (archived)' : 'v' + passport.version() + ' (current)'}">v1 (current)</dd>
+    </div>
+    <div class="summary-item">
+      <dt class="s-label">Issued UTC</dt>
+      <dd class="s-val" th:text="${#temporals.format(passport.generatedAt(), 'yyyy-MM-dd HH:mm')}">2026-12-09 12:00</dd>
+    </div>
   </dl>
-  <div>
-    <a class="back-link" th:href="@{'/p/' + ${passport.passportCode()}(v=${passport.version()})}">Return to specification</a>
-  </div>
+
+  <section aria-labelledby="digests-title">
+    <div class="section-label"><span id="digests-title">01 · Cryptographic Digests</span></div>
+    <dl class="integrity-list">
+      <div><dt>Passport ID</dt><dd class="mono" th:text="${passport.passportCode()}">PP-DEMO-001</dd></div>
+      <div><dt>Style Code</dt><dd class="mono" th:text="${passport.styleCode()}">OVERSHIRT-AW26</dd></div>
+      <div><dt>Issued Timestamp</dt><dd class="mono" th:text="${passport.generatedAt()}">2026-12-09T00:00:00Z</dd></div>
+      <div><dt>Upstream Root Hash</dt><dd class="hash" th:text="${passport.integrity().upstreamRootHash()}">hash</dd></div>
+      <div><dt>Snapshot SHA-256</dt><dd class="hash" th:text="${passport.integrity().snapshotSha256()}">hash</dd></div>
+    </dl>
+  </section>
+
+  <section aria-labelledby="attestation-title">
+    <div class="section-label"><span id="attestation-title">02 · Verification Scope</span></div>
+    <div class="card">
+      <p style="font-size:.84rem;color:var(--fg2)">
+        Every upstream custody transfer, transformation, and certificate binding is canonicalized and SHA-256 linked inside
+        <span class="mono">app.lot_event_chain</span>. Both digests above are cached inside the read-only public snapshot so verification proof stays available even if PostgreSQL is offline.
+      </p>
+    </div>
+  </section>
+
+  <nav class="resource-bar" aria-label="Passport verification exports">
+    <span class="resource-label">Specification &amp; Exports</span>
+    <div class="resource-links">
+      <a th:href="@{'/p/' + ${passport.passportCode()}(v=${passport.version()})}">Back to Passport</a>
+      <a th:href="@{'/p/' + ${passport.passportCode()} + '/qr'(v=${passport.version()})}">QR Specimen</a>
+      <a th:href="@{'/p/' + ${passport.passportCode()} + '.json'(v=${passport.version()})}">JSON Export</a>
+    </div>
+  </nav>
 </main>
 </html>

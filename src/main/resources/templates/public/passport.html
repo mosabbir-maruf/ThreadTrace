@@ -30,9 +30,11 @@
     </div>
 
     <aside class="access-card" aria-label="Passport QR and version switcher">
-      <img class="qr-thumb"
-           th:src="@{'/p/' + ${passport.passportCode()} + '/qr.svg'(v=${passport.version()})}"
-           alt="QR code for this Digital Product Passport" width="94" height="94">
+      <a th:href="@{'/p/' + ${passport.passportCode()} + '/qr'(v=${passport.version()})}" title="View QR Specimen" style="border:0">
+        <img class="qr-thumb"
+             th:src="@{'/p/' + ${passport.passportCode()} + '/qr.svg'(v=${passport.version()})}"
+             alt="QR code for this Digital Product Passport" width="94" height="94">
+      </a>
       <form class="version-form" method="get" th:action="@{/p/{code}(code=${passport.passportCode()})}">
         <label for="version">Snapshot Version</label>
         <select id="version" name="v" onchange="this.form.submit()">
@@ -189,7 +191,7 @@
     <span class="resource-label">Verification &amp; Machine Exports</span>
     <div class="resource-links">
       <a th:href="@{'/p/' + ${passport.passportCode()} + '.json'(v=${passport.version()})}">JSON Export</a>
-      <a th:href="@{'/p/' + ${passport.passportCode()} + '/qr.svg'(v=${passport.version()})}">QR SVG</a>
+      <a th:href="@{'/p/' + ${passport.passportCode()} + '/qr'(v=${passport.version()})}">QR Specimen</a>
       <a th:href="@{'/p/' + ${passport.passportCode()} + '/integrity'(v=${passport.version()})}">Integrity Proof</a>
     </div>
   </nav>

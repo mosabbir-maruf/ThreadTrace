@@ -1,14 +1,25 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/public :: shell(~{::main}, 'Passport Not Found')}">
-<main id="content" class="main message-page">
-  <header class="page-hdr" style="display:block">
-    <p class="page-eyebrow">Record Lookup // 404</p>
-    <h1 class="page-title">Passport <span>Unavailable</span></h1>
-    <p class="page-sub">No published Digital Product Passport exists for code <strong class="mono" th:text="${passportCode}">PP-UNKNOWN</strong>.</p>
+      th:replace="~{layouts/public :: shell(~{::main}, 'Passport Not Found · ThreadTrace')}">
+<main id="content" class="main">
+  <header class="page-hdr">
+    <div>
+      <p class="page-eyebrow">Record Lookup // 404</p>
+      <h1 class="page-title">Passport <span>Unavailable</span></h1>
+      <p class="page-sub">No published Digital Product Passport exists for code <strong class="mono" th:text="${passportCode}">PP-UNKNOWN</strong>.</p>
+    </div>
+    <div class="page-meta">
+      <div><b>status</b> <span>HTTP 404</span></div>
+      <div><b>lookup</b> <span th:text="${passportCode}">PP-UNKNOWN</span></div>
+    </div>
   </header>
-  <div>
-    <a class="back-link" th:href="@{/}">Return to control plane</a>
-  </div>
+  <nav class="resource-bar" aria-label="Fallback navigation">
+    <span class="resource-label">Navigation</span>
+    <div class="resource-links">
+      <a th:href="@{/}">Control Plane</a>
+      <a th:href="@{/p/PP-DEMO-001}">Demo Passport</a>
+      <a th:href="@{/docs}">Documentation</a>
+    </div>
+  </nav>
 </main>
 </html>

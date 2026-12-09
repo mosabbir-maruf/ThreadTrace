@@ -5,7 +5,6 @@ import com.threadtrace.application.passport.PassportModels.PublicPassportEnvelop
 import com.threadtrace.application.passport.PublicPassportCacheReader;
 import com.threadtrace.web.publicsite.dto.PublicPassportDto;
 import jakarta.servlet.http.HttpServletResponse;
-import java.net.URI;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -62,6 +61,31 @@ public class PublicPassportController {
                 .body(PublicPassportDto.from(envelope.snapshot()));
     }
 
+    @GetMapping("/p/{code}/qr")
+    Object qrPage(
+            @PathVariable String code,
+            @RequestParam(name = "v", required = false) Integer version,
+            @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch,
+            Model model,
+            HttpServletResponse response) {
+        try {
+            PublicPassportEnvelope envelope = passports.read(code, version);
+            if (envelope.etag().equals(ifNoneMatch)) return notModified(envelope);
+            headers(response, envelope);
+            PublicPassportDto dto = PublicPassportDto.from(envelope.snapshot());
+            String query = "?v=" + dto.version();
+            model.addAttribute("passport", dto);
+            model.addAttribute("historical", envelope.historical());
+            model.addAttribute("qrUrl", "/p/" + dto.passportCode() + "/qr.svg" + query);
+            model.addAttribute("targetUrl", "/p/" + dto.passportCode() + query);
+            return "public/qr";
+        } catch (ResourceNotFoundException exception) {
+            response.setStatus(404);
+            model.addAttribute("passportCode", code);
+            return "public/passport-not-found";
+        }
+    }
+
     @GetMapping(value = "/p/{code}/qr.svg", produces = "image/svg+xml")
     @ResponseBody
     ResponseEntity<String> qr(
@@ -85,11 +109,18 @@ public class PublicPassportController {
             @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch,
             Model model,
             HttpServletResponse response) {
-        PublicPassportEnvelope envelope = passports.read(code, version);
-        if (envelope.etag().equals(ifNoneMatch)) return notModified(envelope);
-        headers(response, envelope);
-        model.addAttribute("passport", PublicPassportDto.from(envelope.snapshot()));
-        return "public/integrity-summary";
+        try {
+            PublicPassportEnvelope envelope = passports.read(code, version);
+            if (envelope.etag().equals(ifNoneMatch)) return notModified(envelope);
+            headers(response, envelope);
+            model.addAttribute("passport", PublicPassportDto.from(envelope.snapshot()));
+            model.addAttribute("historical", envelope.historical());
+            return "public/integrity-summary";
+        } catch (ResourceNotFoundException exception) {
+            response.setStatus(404);
+            model.addAttribute("passportCode", code);
+            return "public/passport-not-found";
+        }
     }
 
     private <T> ResponseEntity<T> notModified(PublicPassportEnvelope envelope) {

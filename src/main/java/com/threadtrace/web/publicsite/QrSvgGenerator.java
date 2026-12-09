@@ -17,8 +17,8 @@ final class QrSvgGenerator {
             }
             return """
                     <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" role="img" aria-label="QR code">
-                    <rect width="100%%" height="100%%" fill="#F7F4EC"/>
-                    <path d="%s" fill="#17201B"/>
+                    <rect width="100%%" height="100%%" fill="#f7f5f1"/>
+                    <path d="%s" fill="#1c1a16"/>
                     </svg>
                     """.formatted(matrix.getWidth(), matrix.getHeight(), path);
         } catch (com.google.zxing.WriterException exception) {

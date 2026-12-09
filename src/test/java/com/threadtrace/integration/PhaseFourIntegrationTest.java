@@ -151,7 +151,7 @@ class PhaseFourIntegrationTest {
             assertThat(raw)
                     .doesNotContain("SENTINEL_EXACT_ADDR_PLOT_42")
                     .doesNotContain("999.99")
-                    .doesNotContain("847");
+                    .doesNotContain("847991");
         }
         String json = mvc.perform(get("/p/{code}.json", code))
                 .andReturn()
@@ -208,7 +208,7 @@ class PhaseFourIntegrationTest {
                 .contains("INTERNAL-SUPPLIER-42")
                 .doesNotContain("SENTINEL_EXACT_ADDR_PLOT_42")
                 .doesNotContain("999.99")
-                .doesNotContain("847");
+                .doesNotContain("847991");
 
         mvc.perform(get("/api/v1/passports/{code}/versions", code)
                         .with(user("phase4-brand-user").roles("BRAND"))
@@ -228,7 +228,7 @@ class PhaseFourIntegrationTest {
         assertThat(auditor)
                 .contains("SENTINEL_EXACT_ADDR_PLOT_42")
                 .contains("999.99")
-                .contains("847");
+                .contains("847991");
     }
 
     @Test
@@ -369,7 +369,9 @@ class PhaseFourIntegrationTest {
         mvc.perform(get("/docs")).andExpect(status().isOk());
         mvc.perform(get("/p/{code}", code)).andExpect(status().isOk());
         mvc.perform(get("/p/{code}.json", code)).andExpect(status().isOk());
+        mvc.perform(get("/p/{code}/qr", code)).andExpect(status().isOk());
         mvc.perform(get("/p/{code}/qr.svg", code)).andExpect(status().isOk());
+        mvc.perform(get("/p/{code}/integrity", code)).andExpect(status().isOk());
         mvc.perform(get("/p/{code}.json", code).header("If-None-Match", etag))
                 .andExpect(status().isNotModified());
         mvc.perform(get("/p/{code}.json", "MISSING-WHILE-DB-DOWN"))
@@ -405,7 +407,7 @@ class PhaseFourIntegrationTest {
                 """
                 insert into app.facilities
                     (id,party_id,name,country_code,exact_address,worker_count,created_at)
-                values (?,?,'Mill','PT','SENTINEL_EXACT_ADDR_PLOT_42',847,now())
+                values (?,?,'Mill','PT','SENTINEL_EXACT_ADDR_PLOT_42',847991,now())
                 """,
                 id,
                 partyId);

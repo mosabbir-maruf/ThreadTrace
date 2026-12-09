@@ -1,13 +1,53 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/public :: shell(~{::main}, 'Passport QR Specimen')}">
-<main id="content" class="main message-page">
-  <header class="page-hdr" style="display:block">
-    <p class="page-eyebrow">Label Specimen</p>
-    <h1 class="page-title">Passport <span>QR Code</span></h1>
+      th:replace="~{layouts/public :: shell(~{::main}, ${passport.passportCode() + ' QR Specimen · ThreadTrace'})}">
+<main id="content" class="main">
+  <header class="page-hdr">
+    <div>
+      <p class="page-eyebrow">Digital Product Passport // Label Specimen</p>
+      <div class="title-row">
+        <h1 class="page-title">Passport <span>QR Code</span></h1>
+        <th:block th:replace="~{fragments/verification-badge :: badge(${passport.integrity().verified()})}"/>
+      </div>
+      <p class="page-sub">Server-rendered ZXing vector label encoding the immutable garment passport URI without external APIs.</p>
+    </div>
+    <div class="page-meta">
+      <div><b>passport</b> <span th:text="${passport.passportCode()}">PP-DEMO-001</span></div>
+      <div><b>style</b> <span th:text="${passport.styleCode()}">OVERSHIRT-AW26</span></div>
+      <div><b>version</b> <span th:text="${'v' + passport.version()}">v1</span></div>
+    </div>
   </header>
-  <div class="card" style="display:inline-block">
-    <img th:src="${qrUrl}" alt="QR code for this Digital Product Passport" width="220" height="220">
-  </div>
+
+  <section class="spec-grid" aria-label="QR specimen details">
+    <div>
+      <div class="section-label"><span>01 · Vector Label Specimen</span></div>
+      <div class="card qr-specimen">
+        <img class="qr-frame" th:src="${qrUrl}" alt="QR code for this Digital Product Passport" width="216" height="216">
+        <span class="mono" style="font-size:.76rem;color:var(--fg2)" th:text="${targetUrl}">/p/PP-DEMO-001?v=1</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-label"><span>02 · Label Specifications</span></div>
+      <dl class="integrity-list">
+        <div><dt>Passport ID</dt><dd class="mono" th:text="${passport.passportCode()}">PP-DEMO-001</dd></div>
+        <div><dt>Style Code</dt><dd class="mono" th:text="${passport.styleCode()}">OVERSHIRT-AW26</dd></div>
+        <div><dt>Version State</dt><dd class="mono" th:text="${passport.version() < passport.availableVersions().size() ? 'v' + passport.version() + ' · archived' : 'v' + passport.version() + ' · current'}">v1 · current</dd></div>
+        <div><dt>Encoded Route</dt><dd class="mono" th:text="${targetUrl}">/p/PP-DEMO-001?v=1</dd></div>
+        <div><dt>Media Format</dt><dd class="mono">image/svg+xml (ZXing Core)</dd></div>
+        <div><dt>Cache Mode</dt><dd class="mono">Redis L2 + Caffeine L1 (DB-down resilient)</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <nav class="resource-bar" aria-label="QR actions and exports">
+    <span class="resource-label">Specimen Exports &amp; Navigation</span>
+    <div class="resource-links">
+      <a th:href="${qrUrl}" th:attr="download=${passport.passportCode() + '-v' + passport.version() + '.svg'}">Download SVG</a>
+      <a th:href="@{'/p/' + ${passport.passportCode()}(v=${passport.version()})}">Back to Passport</a>
+      <a th:href="@{'/p/' + ${passport.passportCode()} + '/integrity'(v=${passport.version()})}">Integrity Proof</a>
+      <a th:href="@{'/p/' + ${passport.passportCode()} + '.json'(v=${passport.version()})}">JSON Export</a>
+    </div>
+  </nav>
 </main>
 </html>
