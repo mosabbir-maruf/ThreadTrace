@@ -15,7 +15,6 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -70,11 +69,10 @@ public class ImportController {
         if (resolvedBrand == null) {
             throw new BusinessRuleViolationException("brandId or X-Brand-Id header is required");
         }
-        UUID actorId = UUID.nameUUIDFromBytes(authentication.getName().getBytes(StandardCharsets.UTF_8));
         return imports.submit(
                 scope,
                 resolvedBrand,
-                actorId,
+                BrandScopeResolver.actorId(authentication),
                 authentication.getName(),
                 sourceType,
                 file.getInputStream(),

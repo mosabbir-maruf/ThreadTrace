@@ -1,5 +1,6 @@
 package com.threadtrace.adapters.storage.minio;
 
+import com.threadtrace.adapters.storage.StorageSupport;
 import com.threadtrace.application.storage.DocumentStoragePort;
 import com.threadtrace.config.ThreadTraceProperties;
 import java.io.ByteArrayInputStream;
@@ -7,17 +8,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.nio.file.Path;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
 import java.util.HexFormat;
-import java.util.UUID;
-import javax.crypto.Mac;
-import javax.crypto.spec.SecretKeySpec;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
 import org.springframework.http.MediaType;
@@ -32,8 +27,6 @@ import org.springframework.web.client.RestClient;
 @Component
 @Profile("minio")
 public class MinioDocumentStorageAdapter implements DocumentStoragePort {
-    private static final DateTimeFormatter DATE_PATH =
-            DateTimeFormatter.ofPattern("uuuu/MM/dd").withZone(ZoneOffset.UTC);
     private static final DateTimeFormatter AMZ_DATE =
             DateTimeFormatter.ofPattern("uuuuMMdd'T'HHmmss'Z'").withZone(ZoneOffset.UTC);
     private static final DateTimeFormatter AMZ_DAY =
@@ -91,8 +84,8 @@ public class MinioDocumentStorageAdapter implements DocumentStoragePort {
             throw new IOException("Document size does not match declared size");
         }
         Instant now = clock.instant();
-        String storageKey = DATE_PATH.format(now) + "/" + UUID.randomUUID();
-        String payloadHash = sha256Hex(payload);
+        String storageKey = StorageSupport.newStorageKey(now);
+        String payloadHash = StorageSupport.sha256Hex(payload);
         String objectUri = "/" + bucket + "/" + storageKey;
         ensureBucketExists(now);
 
@@ -115,7 +108,7 @@ public class MinioDocumentStorageAdapter implements DocumentStoragePort {
 
         return new StoredDocument(
                 storageKey,
-                safeFilename(metadata.originalFilename()),
+                StorageSupport.safeFilename(metadata.originalFilename()),
                 contentType,
                 payload.length,
                 payloadHash,
@@ -129,7 +122,7 @@ public class MinioDocumentStorageAdapter implements DocumentStoragePort {
         }
         Instant now = clock.instant();
         String objectUri = "/" + bucket + "/" + storageKey;
-        String payloadHash = sha256Hex(new byte[0]);
+        String payloadHash = StorageSupport.sha256Hex(new byte[0]);
         String amzDate = AMZ_DATE.format(now);
         String auth = authorizationHeader("GET", objectUri, payloadHash, amzDate);
 
@@ -147,7 +140,7 @@ public class MinioDocumentStorageAdapter implements DocumentStoragePort {
 
     private void ensureBucketExists(Instant now) {
         String bucketUri = "/" + bucket;
-        String emptyHash = sha256Hex(new byte[0]);
+        String emptyHash = StorageSupport.sha256Hex(new byte[0]);
         String amzDate = AMZ_DATE.format(now);
         try {
             client.head()
@@ -181,12 +174,12 @@ public class MinioDocumentStorageAdapter implements DocumentStoragePort {
                 + signedHeaders + "\n" + payloadHash;
         String credentialScope = day + "/" + region + "/s3/aws4_request";
         String stringToSign = "AWS4-HMAC-SHA256\n" + amzDate + "\n" + credentialScope + "\n"
-                + sha256Hex(canonicalRequest.getBytes(StandardCharsets.UTF_8));
-        byte[] kDate = hmacSha256(("AWS4" + secretKey).getBytes(StandardCharsets.UTF_8), day);
-        byte[] kRegion = hmacSha256(kDate, region);
-        byte[] kService = hmacSha256(kRegion, "s3");
-        byte[] kSigning = hmacSha256(kService, "aws4_request");
-        String signature = HexFormat.of().formatHex(hmacSha256(kSigning, stringToSign));
+                + StorageSupport.sha256Hex(canonicalRequest.getBytes(StandardCharsets.UTF_8));
+        byte[] kDate = StorageSupport.hmacSha256(("AWS4" + secretKey).getBytes(StandardCharsets.UTF_8), day);
+        byte[] kRegion = StorageSupport.hmacSha256(kDate, region);
+        byte[] kService = StorageSupport.hmacSha256(kRegion, "s3");
+        byte[] kSigning = StorageSupport.hmacSha256(kService, "aws4_request");
+        String signature = HexFormat.of().formatHex(StorageSupport.hmacSha256(kSigning, stringToSign));
         return "AWS4-HMAC-SHA256 Credential=" + accessKey + "/" + credentialScope
                 + ", SignedHeaders=" + signedHeaders + ", Signature=" + signature;
     }
@@ -203,31 +196,6 @@ public class MinioDocumentStorageAdapter implements DocumentStoragePort {
                 throw new IOException("Document size exceeds the configured limit");
             }
             return data;
-        }
-    }
-
-    private String safeFilename(String filename) {
-        if (filename == null || filename.isBlank()) {
-            return "document";
-        }
-        return Path.of(filename).getFileName().toString().replaceAll("[\\p{Cntrl}]", "_");
-    }
-
-    private static String sha256Hex(byte[] bytes) {
-        try {
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException(exception);
-        }
-    }
-
-    private static byte[] hmacSha256(byte[] key, String data) {
-        try {
-            Mac mac = Mac.getInstance("HmacSHA256");
-            mac.init(new SecretKeySpec(key, "HmacSHA256"));
-            return mac.doFinal(data.getBytes(StandardCharsets.UTF_8));
-        } catch (Exception exception) {
-            throw new IllegalStateException(exception);
         }
     }
 }

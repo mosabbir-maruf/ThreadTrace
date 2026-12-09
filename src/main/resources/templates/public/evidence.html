@@ -78,15 +78,15 @@
     <section class="section" id="qa1">
       <div class="section-label"><span>02 · QA1 — 200k Scale &amp; Traceability</span></div>
       <h2 id="qa1-heading">Recursive CTE Plans &amp; k6 Load Test</h2>
-      <p>Verified via <code>./scripts/verify-qa1-scale.sh</code> against <strong>200,015 lots</strong>, <strong>2,000,014 events</strong>, <strong>200,010 edges</strong>, and <strong>2,000,024 hash chain entries</strong>.</p>
+      <p>Verified via <code>./scripts/verify-qa1-scale.sh</code> against <strong>200,020 lots</strong>, <strong>2,000,019 events</strong>, <strong>200,011 edges</strong>, and <strong>2,000,030 hash chain entries</strong>.</p>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>Benchmark / Plan</th><th>Buffers</th><th>Latency</th><th>Summary</th></tr></thead>
           <tbody>
-          <tr><td>Forced Seq Scan Baseline (Backward 6 hops)</td><td class="mono">hit=20702</td><td class="mono">124.486 ms</td><td><code>enable_indexscan=off</code></td></tr>
-          <tr><td><strong>Indexed Recursive CTE (Backward 6 hops)</strong></td><td class="mono">hit=15 read=13</td><td class="mono"><strong>2.055 ms</strong></td><td><span class="tag tag-ok">60.6x faster</span></td></tr>
-          <tr><td><strong>Indexed Recursive CTE (Forward 6 hops)</strong></td><td class="mono">hit=30 read=14</td><td class="mono"><strong>3.018 ms</strong></td><td>Index <code>ix_lot_edges_parent</code></td></tr>
-          <tr><td><strong>k6 HTTP Trace (10 VUs, 400 reqs)</strong></td><td class="mono">0.00% err</td><td class="mono"><strong>p95 417.91 ms</strong></td><td>avg 330.44 ms · 800/800 checks (&lt; 2s SLA)</td></tr>
+          <tr><td>Forced Seq Scan Baseline (Backward 6 hops)</td><td class="mono">hit=20702</td><td class="mono">101.656 ms</td><td><code>enable_indexscan=off</code></td></tr>
+          <tr><td><strong>Indexed Recursive CTE (Backward 6 hops)</strong></td><td class="mono">hit=15 read=13</td><td class="mono"><strong>5.369 ms</strong></td><td><span class="tag tag-ok">18.9x faster</span></td></tr>
+          <tr><td><strong>Indexed Recursive CTE (Forward 6 hops)</strong></td><td class="mono">hit=30 read=14</td><td class="mono"><strong>4.026 ms</strong></td><td>Index <code>ix_lot_edges_parent</code></td></tr>
+          <tr><td><strong>k6 HTTP Trace (10 VUs, 400 reqs)</strong></td><td class="mono">0.00% err</td><td class="mono"><strong>p95 34.02 ms</strong></td><td>avg 24.06 ms · 409.72 req/s · 800/800 checks (&lt; 2s SLA)</td></tr>
           </tbody>
         </table>
       </div>
@@ -131,11 +131,11 @@
         <table>
           <thead><tr><th>Check / Endpoint</th><th>Condition</th><th>Observed Outcome</th></tr></thead>
           <tbody>
-          <tr><td>Uncompressed HTML + CSS weight (<code>/p/PP-DEMO-001</code>)</td><td>No external CDNs or external <code>http(s)://</code> links</td><td class="mono"><strong>13,776 B HTML + 15,393 B CSS = 29,169 B</strong> (71.2% of 40,960 B)</td></tr>
+          <tr><td>Uncompressed HTML + CSS weight (<code>/p/PP-DEMO-001</code>)</td><td>No external CDNs or external <code>http(s)://</code> links</td><td class="mono"><strong>13,869 B HTML + 15,393 B CSS = 29,262 B</strong> (71.4% of 40,960 B)</td></tr>
           <tr><td><code>GET /p/PP-DEMO-001</code>, <code>.json</code>, <code>/qr</code>, <code>/qr.svg</code>, <code>/integrity</code></td><td><strong>PostgreSQL container stopped</strong></td><td><span class="tag tag-ok">HTTP 200 OK</span></td></tr>
           <tr><td><code>If-None-Match</code> conditional request</td><td><strong>PostgreSQL container stopped</strong></td><td><span class="tag tag-ok">HTTP 304 Not Modified</span></td></tr>
           <tr><td>Uncached lookup (<code>/p/CACHE-MISS-WHILE-DB-DOWN.json</code>)</td><td><strong>PostgreSQL container stopped</strong></td><td><span class="tag tag-amber">HTTP 503 RFC 9457</span></td></tr>
-          <tr><td>k6 load test during DB outage (<code>10 VUs</code>, <code>300 reqs</code>)</td><td><strong>PostgreSQL container stopped</strong></td><td class="mono"><strong>500/500 checks pass</strong> · avg 28.07 ms · p95 109.2 ms · 350.14 req/s</td></tr>
+          <tr><td>k6 load test during DB outage (<code>10 VUs</code>, <code>300 reqs</code>)</td><td><strong>PostgreSQL container stopped</strong></td><td class="mono"><strong>500/500 checks pass</strong> · avg 25.12 ms · p95 110.33 ms · 386.59 req/s</td></tr>
           </tbody>
         </table>
       </div>
@@ -151,10 +151,10 @@
       <div class="section-label"><span>07 · Runtime Footprint &amp; Observability</span></div>
       <h2 id="footprint-heading">Docker Memory Utilization &amp; Tracing Logs</h2>
       <div class="sys-grid">
-        <div class="sys-item"><span class="sys-k">threadtrace-app-1</span><span class="sys-v">336.8 MiB / 1 GiB (32.89%)</span></div>
-        <div class="sys-item"><span class="sys-k">threadtrace-postgres-1</span><span class="sys-v">189.8 MiB / 1 GiB (18.54%)</span></div>
-        <div class="sys-item"><span class="sys-k">threadtrace-redis-1</span><span class="sys-v">19.5 MiB / 256 MiB (7.62%)</span></div>
-        <div class="sys-item"><span class="sys-k">Combined Stack RAM</span><span class="sys-v">546.1 MiB / 8,192 MiB (&lt;7%)</span></div>
+        <div class="sys-item"><span class="sys-k">threadtrace-app-1</span><span class="sys-v">303.8 MiB / 1 GiB (29.66%)</span></div>
+        <div class="sys-item"><span class="sys-k">threadtrace-postgres-1</span><span class="sys-v">233.1 MiB / 1 GiB (22.76%)</span></div>
+        <div class="sys-item"><span class="sys-k">threadtrace-redis-1</span><span class="sys-v">9.69 MiB / 256 MiB (3.78%)</span></div>
+        <div class="sys-item"><span class="sys-k">Combined Stack RAM</span><span class="sys-v">546.6 MiB / 8,192 MiB (&lt;7%)</span></div>
       </div>
       <pre><code>{"@timestamp":"2026-12-09T02:27:19.166Z","logger_name":"com.threadtrace.web.publicsite.PublicPassportController","traceId":"693637d75c05212a367387100b897a6b","spanId":"367387100b897a6b","level":"INFO"}</code></pre>
     </section>

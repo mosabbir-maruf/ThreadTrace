@@ -17,7 +17,6 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
@@ -31,7 +30,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
-import tools.jackson.databind.ObjectMapper;
 
 @RestController
 @Validated
@@ -41,17 +39,14 @@ public class PassportController {
     private final PassportApplicationService passports;
     private final AudienceProtectionProxy audiences;
     private final BrandScopeResolver scopes;
-    private final ObjectMapper mapper;
 
     public PassportController(
             PassportApplicationService passports,
             AudienceProtectionProxy audiences,
-            BrandScopeResolver scopes,
-            ObjectMapper mapper) {
+            BrandScopeResolver scopes) {
         this.passports = passports;
         this.audiences = audiences;
         this.scopes = scopes;
-        this.mapper = mapper;
     }
 
     @PostMapping
@@ -63,10 +58,9 @@ public class PassportController {
             @RequestHeader(value = "X-Brand-Id", required = false) UUID requestedBrandId,
             @Valid @RequestBody GenerateRequest request) {
         BrandScope scope = scopes.resolve(authentication, requestedBrandId);
-        UUID actor = UUID.nameUUIDFromBytes(authentication.getName().getBytes(StandardCharsets.UTF_8));
         return passports.generate(
                         scope,
-                        actor,
+                        BrandScopeResolver.actorId(authentication),
                         new GeneratePassportCommand(
                                 request.brandId(),
                                 request.passportCode(),
@@ -96,8 +90,8 @@ public class PassportController {
             @Parameter(example = "1") @RequestParam(name = "v", required = false) @Min(1) Integer version) {
         BrandScope scope = scopes.resolve(authentication, brandId);
         return scope.auditor()
-                ? AuditorPassportDto.from(audiences.auditor(code, version), mapper)
-                : BrandPassportDto.from(audiences.brand(scope, code, version), mapper);
+                ? AuditorPassportDto.from(audiences.auditor(code, version))
+                : BrandPassportDto.from(audiences.brand(scope, code, version));
     }
 
     @GetMapping("/{code}/versions")

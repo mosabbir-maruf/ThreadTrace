@@ -1,5 +1,6 @@
 package com.threadtrace.web.publicsite.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.threadtrace.application.passport.PassportModels.*;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -21,7 +22,7 @@ public record PublicPassportDto(
         Footprint footprintPerPiece,
         List<String> careAndRepair,
         List<String> endOfLife,
-        Map<String, Object> extensions,
+        @JsonInclude(JsonInclude.Include.NON_EMPTY) Map<String, Object> extensions,
         IntegritySummary integrity) {
     public static PublicPassportDto from(PublicPassportSnapshot snapshot) {
         return new PublicPassportDto(
@@ -72,13 +73,5 @@ public record PublicPassportDto(
         }
         String raw = shipmentId.toString();
         return "SHP-" + raw.substring(raw.length() - 8).toUpperCase(Locale.ROOT);
-    }
-
-    public static BigDecimal totalFibre(Map<String, BigDecimal> composition) {
-        if (composition == null || composition.isEmpty()) {
-            return BigDecimal.valueOf(100);
-        }
-        BigDecimal sum = composition.values().stream().reduce(BigDecimal.ZERO, BigDecimal::add);
-        return sum.signum() <= 0 ? BigDecimal.valueOf(100) : sum;
     }
 }

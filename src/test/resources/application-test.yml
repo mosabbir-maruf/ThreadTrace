@@ -2,8 +2,6 @@ spring:
   batch:
     job:
       enabled: false
-  jpa:
-    open-in-view: false
   thymeleaf:
     check-template-location: false
 

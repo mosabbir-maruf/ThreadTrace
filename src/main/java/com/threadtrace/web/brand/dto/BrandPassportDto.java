@@ -1,32 +1,23 @@
 package com.threadtrace.web.brand.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.threadtrace.application.passport.PassportModels.BrandPassportSnapshot;
-import java.time.Instant;
+import com.threadtrace.web.publicsite.dto.PublicPassportDto;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record BrandPassportDto(
-        String passportCode,
-        int version,
-        String styleCode,
-        UUID shipmentId,
-        Instant generatedAt,
         UUID brandId,
         List<String> internalSupplierIds,
-        Map<String, Object> publicSnapshot,
+        PublicPassportDto publicPassport,
         Map<String, Object> extensions) {
-    public static BrandPassportDto from(
-            BrandPassportSnapshot snapshot, tools.jackson.databind.ObjectMapper mapper) {
+    public static BrandPassportDto from(BrandPassportSnapshot snapshot) {
         return new BrandPassportDto(
-                snapshot.publicView().passportCode(),
-                snapshot.publicView().version(),
-                snapshot.publicView().styleCode(),
-                snapshot.publicView().shipmentId(),
-                snapshot.publicView().generatedAt(),
                 snapshot.brandId(),
                 snapshot.internalSupplierIds(),
-                mapper.convertValue(snapshot.publicView(), Map.class),
+                PublicPassportDto.from(snapshot.publicView()),
                 snapshot.extensions());
     }
 }

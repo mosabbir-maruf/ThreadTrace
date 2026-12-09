@@ -42,15 +42,15 @@ public class BrandPortalController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             Model model) {
-        int safePage = Math.max(0, page);
-        int safeSize = Math.max(1, Math.min(100, size));
+        int safePage = PageResult.clampPage(page);
+        int safeSize = PageResult.clampSize(size, 100);
         BrandScope scope = scopes.resolvePortal(authentication, brandId != null ? brandId : headerBrandId);
         PageResult<LotView> result = lots.search(scope, q, safePage, safeSize);
         model.addAttribute("lots", result);
         model.addAttribute("query", q == null ? "" : q);
         model.addAttribute("activeBrandId", scope.brandId().orElse(null));
         model.addAttribute("accessibleBrands", scopes.accessibleBrands(authentication));
-        model.addAttribute("totalPages", Math.max(1, (int) Math.ceil((double) result.totalElements() / safeSize)));
+        model.addAttribute("totalPages", PageResult.totalPages(result.totalElements(), safeSize));
         model.addAttribute("navSection", "lots");
         return "portal/brand-lots";
     }

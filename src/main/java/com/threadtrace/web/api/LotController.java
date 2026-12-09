@@ -24,7 +24,6 @@ import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -89,10 +88,9 @@ public class LotController {
             @RequestHeader(value = "X-Brand-Id", required = false) UUID requestedBrandId,
             @Valid @RequestBody EventRequest request) {
         BrandScope scope = scopes.resolve(authentication, requestedBrandId);
-        UUID actorId = UUID.nameUUIDFromBytes(authentication.getName().getBytes(StandardCharsets.UTF_8));
         return events.record(
                 scope,
-                actorId,
+                BrandScopeResolver.actorId(authentication),
                 new RecordEventCommand(
                         request.brandId(),
                         request.eventTypeCode(),

@@ -1,18 +1,27 @@
 package com.threadtrace.web.publicsite;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.google.zxing.BarcodeFormat;
 import com.google.zxing.qrcode.QRCodeWriter;
 
 final class QrSvgGenerator {
+    private static final QRCodeWriter WRITER = new QRCodeWriter();
+    private static final Cache<String, String> SVG_CACHE = Caffeine.newBuilder().maximumSize(512).build();
+
     private QrSvgGenerator() {}
 
     static String generate(String value) {
+        return SVG_CACHE.get(value, QrSvgGenerator::renderSvg);
+    }
+
+    private static String renderSvg(String value) {
         try {
-            var matrix = new QRCodeWriter().encode(value, BarcodeFormat.QR_CODE, 29, 29);
-            StringBuilder path = new StringBuilder();
+            var matrix = WRITER.encode(value, BarcodeFormat.QR_CODE, 29, 29);
+            StringBuilder path = new StringBuilder(matrix.getWidth() * matrix.getHeight() * 6);
             for (int y = 0; y < matrix.getHeight(); y++) {
                 for (int x = 0; x < matrix.getWidth(); x++) {
-                    if (matrix.get(x, y)) path.append("M").append(x).append(" ").append(y).append("h1v1h-1z");
+                    if (matrix.get(x, y)) path.append('M').append(x).append(' ').append(y).append("h1v1h-1z");
                 }
             }
             return """

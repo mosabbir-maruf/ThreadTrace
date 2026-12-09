@@ -15,8 +15,6 @@ import com.threadtrace.domain.lot.LotAction;
 import com.threadtrace.domain.lot.LotTransitionService;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -28,6 +26,9 @@ import org.springframework.beans.factory.annotation.Autowired;
 
 @Service
 public class LotEventApplicationService {
+    private static final EventHashCalculator DEFAULT_HASH_CALCULATOR = new EventHashCalculator();
+    private static final LotTransitionService DEFAULT_TRANSITIONS = new LotTransitionService();
+
     private final TraceabilityRepository repository;
     private final CanonicalJson canonicalJson;
     private final EventHashCalculator hashCalculator;
@@ -43,8 +44,8 @@ public class LotEventApplicationService {
         this(
                 repository,
                 new CanonicalJson(objectMapper),
-                new EventHashCalculator(),
-                new LotTransitionService(),
+                DEFAULT_HASH_CALCULATOR,
+                DEFAULT_TRANSITIONS,
                 Clock.systemUTC(),
                 ruleEngine);
     }
@@ -81,9 +82,10 @@ public class LotEventApplicationService {
         });
         command.newLots().forEach(lot -> affected.add(lot.id()));
 
+        Map<UUID, UUID> lotBrands = repository.brandsOfLots(affected);
         for (UUID lotId : affected) {
-            UUID brand = repository.brandOfLot(lotId);
-            if (!brand.equals(command.brandId()) || !scope.permits(brand)) {
+            UUID brand = lotBrands.get(lotId);
+            if (brand == null || !brand.equals(command.brandId()) || !scope.permits(brand)) {
                 throw new ResourceNotFoundException("Lot was not found");
             }
         }
@@ -116,7 +118,7 @@ public class LotEventApplicationService {
         eventDocument.put("edges", command.edges());
         eventDocument.put("payload", command.payload());
         String canonicalPayload = canonicalJson.serialize(eventDocument);
-        repository.insertEvent(
+        String storedPayload = repository.insertEvent(
                 eventId,
                 command.brandId(),
                 command.eventTypeCode(),
@@ -127,7 +129,7 @@ public class LotEventApplicationService {
                 actorId,
                 command.correctionOfEventId(),
                 canonicalPayload);
-        canonicalPayload = canonicalJson.canonicalize(repository.eventPayload(eventId));
+        canonicalPayload = canonicalJson.canonicalize(storedPayload);
         repository.insertLinks(eventId, command.links());
         repository.insertEdges(eventId, command.brandId(), command.edges(), now);
         ruleEngine.afterEvent(eventId, command, assessment);

@@ -60,11 +60,12 @@ docker run --rm --network "${COMPOSE_NET}" \
 echo "=== QA4.5: Restarting PostgreSQL container ==="
 docker compose start postgres
 for _ in $(seq 1 30); do
-  if docker compose exec -T postgres pg_isready -U threadtrace -d threadtrace >/dev/null 2>&1; then
-    echo "PostgreSQL healthy again."
+  if docker compose exec -T postgres pg_isready -U threadtrace -d threadtrace >/dev/null 2>&1 \
+     && curl -sf "${BASE_URL}/actuator/health/readiness" >/dev/null 2>&1; then
+    echo "PostgreSQL and app readiness healthy again."
     exit 0
   fi
   sleep 1
 done
-echo "PostgreSQL did not become healthy in time" >&2
+echo "PostgreSQL or app readiness did not become healthy in time" >&2
 exit 1

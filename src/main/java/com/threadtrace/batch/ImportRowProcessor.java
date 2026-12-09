@@ -20,17 +20,25 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.batch.infrastructure.item.ItemProcessor;
 
 public class ImportRowProcessor implements ItemProcessor<UnifiedImportRow, ImportRowOutcome> {
+    private static final LotTransitionService TRANSITIONS = new LotTransitionService();
+    private static final ProcessRule DEFAULT_CUT_RULE =
+            new ProcessRule("CUT", BigDecimal.ONE, "FLAG", "MASS");
+
     private final UUID jobId;
     private final UUID brandId;
     private final ImportRepository importRepository;
     private final PhaseThreeRepository phaseThreeRepository;
-    private final LotTransitionService transitions = new LotTransitionService();
+    private final Map<String, Optional<UUID>> facilityCache = new HashMap<>();
+    private final Map<String, Optional<UUID>> lineCache = new HashMap<>();
+    private final Map<Instant, ProcessRule> cutRuleCache = new HashMap<>();
 
     public ImportRowProcessor(
             UUID jobId,
@@ -79,7 +87,7 @@ public class ImportRowProcessor implements ItemProcessor<UnifiedImportRow, Impor
             sourceLots.add(lot);
             if (action != null) {
                 try {
-                    transitions.transition(lot.lifecycleStateCode(), action);
+                    TRANSITIONS.transition(lot.lifecycleStateCode(), action);
                 } catch (InvalidLotTransitionException exception) {
                     errors.add(new FieldRejection(
                             "source_lot_code",
@@ -92,8 +100,10 @@ public class ImportRowProcessor implements ItemProcessor<UnifiedImportRow, Impor
 
         UUID facilityId = null;
         if (row.facilityIdentifier() != null) {
-            facilityId = importRepository
-                    .resolveFacilityId(brandId, row.facilityIdentifier())
+            facilityId = facilityCache
+                    .computeIfAbsent(
+                            row.facilityIdentifier(),
+                            identifier -> importRepository.resolveFacilityId(brandId, identifier))
                     .orElse(null);
             if (facilityId == null) {
                 errors.add(new FieldRejection(
@@ -106,8 +116,15 @@ public class ImportRowProcessor implements ItemProcessor<UnifiedImportRow, Impor
 
         UUID lineId = null;
         if (row.lineIdentifier() != null) {
-            lineId = importRepository
-                    .resolveProductionLineId(brandId, facilityId, row.lineIdentifier())
+            UUID resolvedFacilityKey = facilityId;
+            String lineCacheKey = (resolvedFacilityKey == null ? "*" : resolvedFacilityKey)
+                    + "|"
+                    + row.lineIdentifier();
+            lineId = lineCache
+                    .computeIfAbsent(
+                            lineCacheKey,
+                            ignored -> importRepository.resolveProductionLineId(
+                                    brandId, resolvedFacilityKey, row.lineIdentifier()))
                     .orElse(null);
             if (lineId == null) {
                 errors.add(new FieldRejection(
@@ -123,9 +140,9 @@ public class ImportRowProcessor implements ItemProcessor<UnifiedImportRow, Impor
                 && row.inputQuantity() != null
                 && row.inputQuantity().signum() > 0
                 && row.massKg() != null) {
-            ProcessRule rule = phaseThreeRepository
-                    .activeRule("CUT", occurredAt)
-                    .orElse(new ProcessRule("CUT", BigDecimal.ONE, "FLAG", "MASS"));
+            ProcessRule rule = cutRuleCache.computeIfAbsent(
+                    occurredAt,
+                    at -> phaseThreeRepository.activeRule("CUT", at).orElse(DEFAULT_CUT_RULE));
             BigDecimal loss = BigDecimal.ONE.subtract(
                     row.massKg().divide(row.inputQuantity(), 12, RoundingMode.HALF_UP));
             if ("BLOCK".equals(rule.enforcementMode()) && loss.compareTo(rule.allowedLossRatio()) > 0) {

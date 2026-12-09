@@ -30,7 +30,7 @@ public interface TraceabilityRepository {
 
     boolean isReachable(UUID brandId, UUID startLotId, UUID targetLotId);
 
-    UUID insertEvent(
+    String insertEvent(
             UUID eventId,
             UUID brandId,
             String eventType,
@@ -41,8 +41,6 @@ public interface TraceabilityRepository {
             UUID actorId,
             UUID correctionOf,
             String canonicalPayload);
-
-    String eventPayload(UUID eventId);
 
     void insertLinks(UUID eventId, Collection<LotLink> links);
 
@@ -58,9 +56,13 @@ public interface TraceabilityRepository {
 
     List<ChainEntry> chain(UUID lotId);
 
+    Map<UUID, List<ChainEntry>> chains(Collection<UUID> lotIds);
+
     Set<UUID> upstreamLots(UUID brandId, UUID lotId);
 
     UUID brandOfLot(UUID lotId);
+
+    Map<UUID, UUID> brandsOfLots(Collection<UUID> lotIds);
 
     boolean brandHasAccess(String username, UUID brandId);
 

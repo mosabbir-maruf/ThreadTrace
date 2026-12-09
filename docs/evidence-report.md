@@ -29,16 +29,17 @@ Executed via `./scripts/verify-qa1-scale.sh` (`scripts/generate-scale-data.sql` 
 ```text
   lots  | events  | edges  | chain_entries 
 --------+---------+--------+---------------
- 200015 | 2000014 | 200010 |       2000024
+ 200020 | 2000019 | 200011 |       2000030
+(1 row)
 ```
 
 ### PostgreSQL Query Plan Comparison (`EXPLAIN (ANALYZE, BUFFERS)`)
 
 | Experiment | Plan Strategy | Buffers Touched | SQL Execution Time |
 |---|---|---|---|
-| **Baseline Comparison** (Backward 6 levels with `enable_indexscan=off, enable_bitmapscan=off`) | `Parallel Seq Scan` + `Seq Scan` + `Hash Join` | `shared hit=20702` | **124.486 ms** |
-| **Tuned Production Plan** (Backward 6 levels) | `Index Scan using ix_lot_edges_child` + `Nested Loop` | `shared hit=15 read=13` | **2.055 ms** (**60.6x faster**) |
-| **Tuned Production Plan** (Forward 6 levels) | `Index Scan using ix_lot_edges_parent` + `Nested Loop` | `shared hit=30 read=14` | **3.018 ms** |
+| **Baseline Comparison** (Backward 6 levels with `enable_indexscan=off, enable_bitmapscan=off`) | `Parallel Seq Scan` + `Seq Scan` + `Hash Join` | `shared hit=20702` | **101.656 ms** |
+| **Tuned Production Plan** (Backward 6 levels) | `Index Scan using ix_lot_edges_child` + `Nested Loop` | `shared hit=15 read=13` | **5.369 ms** (**18.9x faster**) |
+| **Tuned Production Plan** (Forward 6 levels) | `Index Scan using ix_lot_edges_parent` + `Nested Loop` | `shared hit=30 read=14` | **4.026 ms** |
 
 ### End-to-End `k6` API Benchmark (`10 VUs`, `200` iterations = `400` 6-level backward/forward HTTP requests)
 
@@ -49,13 +50,13 @@ Executed via `./scripts/verify-qa1-scale.sh` (`scripts/generate-scale-data.sql` 
      ✓ forward has paths
 
      checks.........................: 100.00% 800 out of 800
-   ✓ http_req_duration..............: avg=330.44ms min=110.7ms  med=325.4ms  max=478.27ms p(90)=380.13ms p(95)=417.91ms
+   ✓ http_req_duration..............: avg=24.06ms min=1.4ms  med=9.81ms  max=596.33ms p(90)=20.7ms  p(95)=34.02ms
    ✓ http_req_failed................: 0.00%   0 out of 400
-     http_reqs......................: 400     29.992158/s
+     http_reqs......................: 400     409.724836/s
 ```
 
-- **Target:** `p95 < 2000 ms` — **Measured:** **`417.91 ms`** (**PASS**).
-- **Finding:** Database execution takes `2.055–3.018 ms`; ~327 ms of HTTP latency comes from stateless HTTP Basic `BCryptPasswordEncoder` verification per request.
+- **Target:** `p95 < 2000 ms` — **Measured:** **`34.02 ms`** (**PASS**).
+- **Finding:** Batch `= ANY(?)` repository queries plus the short-TTL Caffeine user/HMAC credential cache reduced HTTP API trace latency by **12.3x** compared to the initial uncached BCrypt run (`417.91 ms` p95 -> `34.02 ms` p95; throughput `29.99 -> 409.72 req/s`).
 
 ---
 
@@ -80,7 +81,7 @@ Executed via `./scripts/verify-qa3-confidentiality.sh` + `k6/cross-brand-denial.
 
 - Public surfaces `/p/PP-DEMO-001`, `/p/PP-DEMO-001.json`, `/p/PP-DEMO-001/qr.svg`, `/p/PP-DEMO-001/integrity`, and `/p/NON-EXISTENT-999`: **0 occurrences** of any confidential address, unit price, worker count, or internal supplier ID.
 - Auditor API `/api/v1/passports/PP-DEMO-001`: exposes full confidential supplier details (`Rua Industrial 48`, `24.9`).
-- `k6/cross-brand-denial.js` (`5 VUs`, `50` iterations, `150` requests): **`100.00%` (`150/150` checks passed)** — `404` on cross-brand lot/passport lookups, `403` on Brand user admin config attempt.
+- `k6/cross-brand-denial.js` (`5 VUs`, `50` iterations, `150` requests): **`100.00%` (`150/150` checks passed)** — `404` on cross-brand lot/passport lookups, `403` on Brand user admin config attempt (`p95 = 21.47 ms`, `492.47 req/s`).
 
 ---
 
@@ -88,7 +89,7 @@ Executed via `./scripts/verify-qa3-confidentiality.sh` + `k6/cross-brand-denial.
 
 Executed via `./scripts/verify-qa4-db-down.sh` + `k6/public-passport.js`:
 
-- **Page weight:** HTML `13,776 bytes` + CSS `15,393 bytes` = **`29,169 bytes`** (< `40,960` bytes limit; `0` external `http://`/`https://` URLs).
+- **Page weight:** HTML `13,869 bytes` + CSS `15,393 bytes` = **`29,262 bytes`** (< `40,960` bytes limit; `0` external `http://`/`https://` URLs).
 - **With `threadtrace-postgres-1` explicitly stopped (`docker compose stop postgres`):**
   - `GET /p/PP-DEMO-001` -> **HTTP `200`**
   - `GET /p/PP-DEMO-001.json` -> **HTTP `200`**
@@ -100,9 +101,9 @@ Executed via `./scripts/verify-qa4-db-down.sh` + `k6/public-passport.js`:
 
 ```text
      checks.........................: 100.00% 500 out of 500
-   ✓ http_req_duration..............: avg=28.07ms min=412.75µs med=5.82ms  max=171.45ms p(90)=91.91ms p(95)=109.2ms
+   ✓ http_req_duration..............: avg=25.12ms min=247.29µs med=5.14ms  max=149.91ms p(90)=78.24ms p(95)=110.33ms
    ✓ http_req_failed................: 0.00%   0 out of 300
-     http_reqs......................: 300     350.143717/s
+     http_reqs......................: 300     386.59032/s
 ```
 
 ---
@@ -123,12 +124,12 @@ Executed via `./scripts/verify-qa5-adaptability.sh`:
 
 ```text
 NAME                     CPU %     MEM USAGE / LIMIT     MEM %
-threadtrace-app-1        0.31%     336.8MiB / 1GiB       32.89%
-threadtrace-postgres-1   0.07%     189.8MiB / 1GiB       18.54%
-threadtrace-redis-1      0.43%     19.5MiB / 256MiB      7.62%
+threadtrace-app-1        0.21%     303.8MiB / 1GiB       29.66%
+threadtrace-postgres-1   0.05%     233.1MiB / 1GiB       22.76%
+threadtrace-redis-1      0.38%     9.688MiB / 256MiB     3.78%
 ```
 
-Total live 3-container footprint: **`546.1 MiB`** (within `2.25 GiB` Compose limits and `8 GiB` host budget).
+Total live 3-container footprint: **`546.6 MiB`** (within `2.25 GiB` Compose limits and `8 GiB` host budget).
 
 ### Actuator Health, Prometheus Metrics & Structured JSON Log with `traceId`
 

@@ -30,15 +30,7 @@ public class JdbcAuditRepository implements AuditRepository {
                 record.actionCode(),
                 record.targetType(),
                 record.targetId(),
-                json(record.details()),
+                JdbcSupport.toJson(mapper, record.details()),
                 Timestamp.from(record.occurredAt()));
-    }
-
-    private String json(Object value) {
-        try {
-            return mapper.writeValueAsString(value);
-        } catch (Exception exception) {
-            throw new IllegalArgumentException("Unable to serialize audit details", exception);
-        }
     }
 }

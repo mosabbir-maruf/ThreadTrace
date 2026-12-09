@@ -13,7 +13,6 @@ import com.threadtrace.domain.massbalance.MassBalanceAssessment;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +21,11 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class TransformationRuleService implements EventRuleEngine {
+    private static final BlockingPolicy BLOCKING_POLICY = new BlockingPolicy();
+    private static final FlaggingPolicy FLAGGING_POLICY = new FlaggingPolicy();
+    private static final MassAllocationStrategy MASS_STRATEGY = new MassAllocationStrategy();
+    private static final PieceCountAllocationStrategy PIECE_STRATEGY = new PieceCountAllocationStrategy();
+
     private final PhaseThreeRepository repository;
 
     public TransformationRuleService(PhaseThreeRepository repository) {
@@ -38,13 +42,12 @@ public class TransformationRuleService implements EventRuleEngine {
         if (input.signum() <= 0 || output.signum() < 0) {
             return Assessment.none();
         }
-        ProcessRule rule = repository.activeRule(command.processStepCode(), command.occurredAt())
-                .orElse(new ProcessRule(command.processStepCode(), BigDecimal.ONE, "FLAG", "MASS"));
+        ProcessRule rule = resolveRule(command);
         BigDecimal loss = BigDecimal.ONE.subtract(output.divide(input, 12, RoundingMode.HALF_UP));
         MassBalanceAssessment assessment =
                 new MassBalanceAssessment(input, output, loss, rule.allowedLossRatio());
         if (rule.enforcementMode().equals("BLOCK")) {
-            new BlockingPolicy().enforce(assessment, () -> {});
+            BLOCKING_POLICY.enforce(assessment, () -> {});
         }
         return new Assessment(assessment.violates(), Map.of(
                 "inputMassKg", input,
@@ -57,7 +60,7 @@ public class TransformationRuleService implements EventRuleEngine {
     @Override
     public void afterEvent(UUID eventId, RecordEventCommand command, Assessment assessment) {
         if (assessment.massViolation()) {
-            new FlaggingPolicy().enforce(
+            FLAGGING_POLICY.enforce(
                     new MassBalanceAssessment(
                             decimal(assessment.details(), "inputMassKg"),
                             decimal(assessment.details(), "outputMassKg"),
@@ -71,20 +74,19 @@ public class TransformationRuleService implements EventRuleEngine {
                             "HIGH",
                             assessment.details()));
         }
-        propagateClaims(command);
-        rollUpImpacts(eventId, command);
+        ProcessRule rule = resolveRule(command);
+        propagateClaims(command, rule);
+        rollUpImpacts(eventId, command, rule);
         detectOrphans(eventId, command);
         detectRequestedOverclaim(eventId, command);
     }
 
-    private void propagateClaims(RecordEventCommand command) {
+    private void propagateClaims(RecordEventCommand command, ProcessRule rule) {
         List<UUID> inputs = ids(command.links(), "INPUT");
         List<LotLink> outputs = command.links().stream().filter(link -> link.role().equals("OUTPUT")).toList();
         if (inputs.isEmpty() || outputs.isEmpty()) {
             return;
         }
-        ProcessRule rule = repository.activeRule(command.processStepCode(), command.occurredAt())
-                .orElse(new ProcessRule(command.processStepCode(), BigDecimal.ONE, "FLAG", "MASS"));
         List<AllocationStrategy.AllocationTarget> targets = outputs.stream()
                 .map(link -> new AllocationStrategy.AllocationTarget(link.lotId(), link.massKg(), link.pieceCount()))
                 .toList();
@@ -130,14 +132,12 @@ public class TransformationRuleService implements EventRuleEngine {
         });
     }
 
-    private void rollUpImpacts(UUID eventId, RecordEventCommand command) {
+    private void rollUpImpacts(UUID eventId, RecordEventCommand command, ProcessRule rule) {
         List<UUID> inputs = ids(command.links(), "INPUT");
         List<LotLink> outputs = command.links().stream().filter(link -> link.role().equals("OUTPUT")).toList();
         if (outputs.isEmpty()) {
             return;
         }
-        ProcessRule rule = repository.activeRule(command.processStepCode(), command.occurredAt())
-                .orElse(new ProcessRule(command.processStepCode(), BigDecimal.ONE, "FLAG", "MASS"));
         List<AllocationStrategy.AllocationTarget> targets = outputs.stream()
                 .map(link -> new AllocationStrategy.AllocationTarget(link.lotId(), link.massKg(), link.pieceCount()))
                 .toList();
@@ -245,6 +245,11 @@ public class TransformationRuleService implements EventRuleEngine {
         }
     }
 
+    private ProcessRule resolveRule(RecordEventCommand command) {
+        return repository.activeRule(command.processStepCode(), command.occurredAt())
+                .orElse(new ProcessRule(command.processStepCode(), BigDecimal.ONE, "FLAG", "MASS"));
+    }
+
     private AllocationStrategy strategy(
             String method, List<AllocationStrategy.AllocationTarget> targets) {
         boolean hasPieceBasis = targets.stream()
@@ -252,8 +257,8 @@ public class TransformationRuleService implements EventRuleEngine {
                 .filter(java.util.Objects::nonNull)
                 .anyMatch(count -> count > 0);
         return method.equals("PIECE_COUNT") && hasPieceBasis
-                ? new PieceCountAllocationStrategy()
-                : new MassAllocationStrategy();
+                ? PIECE_STRATEGY
+                : MASS_STRATEGY;
     }
 
     private BigDecimal mass(List<LotLink> links, String role) {

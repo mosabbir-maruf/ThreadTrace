@@ -5,7 +5,6 @@ import com.threadtrace.application.lot.LotQueryService;
 import com.threadtrace.application.phase3.PhaseThreeModels.ClaimLedgerRow;
 import com.threadtrace.application.phase3.PhaseThreeModels.ClaimSummary;
 import com.threadtrace.application.phase3.PhaseThreeModels.FootprintSummary;
-import com.threadtrace.application.phase3.PhaseThreeModels.ImpactRow;
 import com.threadtrace.application.security.BrandScope;
 import java.math.BigDecimal;
 import java.math.RoundingMode;

@@ -1,5 +1,6 @@
 package com.threadtrace.adapters.storage.local;
 
+import com.threadtrace.adapters.storage.StorageSupport;
 import com.threadtrace.application.storage.DocumentStoragePort;
 import com.threadtrace.config.ThreadTraceProperties;
 import java.io.IOException;
@@ -9,13 +10,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.ZoneOffset;
-import java.time.format.DateTimeFormatter;
 import java.util.HexFormat;
-import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
@@ -23,9 +20,6 @@ import org.springframework.stereotype.Component;
 @Component
 @Profile("!minio")
 public class LocalDocumentStorageAdapter implements DocumentStoragePort {
-    private static final DateTimeFormatter DATE_PATH =
-            DateTimeFormatter.ofPattern("uuuu/MM/dd").withZone(ZoneOffset.UTC);
-
     private final Path root;
     private final long maxUploadBytes;
     private final Clock clock;
@@ -47,11 +41,11 @@ public class LocalDocumentStorageAdapter implements DocumentStoragePort {
             throw new IOException("Document size exceeds the configured limit");
         }
         Instant now = clock.instant();
-        String storageKey = DATE_PATH.format(now) + "/" + UUID.randomUUID();
+        String storageKey = StorageSupport.newStorageKey(now);
         Path destination = resolve(storageKey);
         Files.createDirectories(destination.getParent());
         Path temporary = Files.createTempFile(destination.getParent(), ".upload-", ".tmp");
-        MessageDigest digest = sha256();
+        MessageDigest digest = StorageSupport.sha256Digest();
         long size = 0;
         try (InputStream input = content; OutputStream output = Files.newOutputStream(temporary)) {
             byte[] buffer = new byte[8192];
@@ -77,7 +71,7 @@ public class LocalDocumentStorageAdapter implements DocumentStoragePort {
         }
         return new StoredDocument(
                 storageKey,
-                safeFilename(metadata.originalFilename()),
+                StorageSupport.safeFilename(metadata.originalFilename()),
                 metadata.contentType(),
                 size,
                 HexFormat.of().formatHex(digest.digest()),
@@ -98,21 +92,5 @@ public class LocalDocumentStorageAdapter implements DocumentStoragePort {
             throw new IOException("Storage key escapes the document root");
         }
         return resolved;
-    }
-
-    private String safeFilename(String filename) {
-        if (filename == null || filename.isBlank()) {
-            return "document";
-        }
-        String name = Path.of(filename).getFileName().toString();
-        return name.replaceAll("[\\p{Cntrl}]", "_");
-    }
-
-    private MessageDigest sha256() {
-        try {
-            return MessageDigest.getInstance("SHA-256");
-        } catch (NoSuchAlgorithmException exception) {
-            throw new IllegalStateException(exception);
-        }
     }
 }

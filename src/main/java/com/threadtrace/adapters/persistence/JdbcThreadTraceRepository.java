@@ -16,14 +16,13 @@ import com.threadtrace.application.party.PartyModels.ProductionLineView;
 import com.threadtrace.application.party.PartyRepository;
 import com.threadtrace.application.security.BrandScope;
 import com.threadtrace.application.shared.PageResult;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -33,7 +32,6 @@ import org.springframework.dao.EmptyResultDataAccessException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
 import org.springframework.stereotype.Repository;
-import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 @Repository
@@ -340,9 +338,13 @@ public class JdbcThreadTraceRepository implements PartyRepository, TraceabilityR
 
     @Override
     public void lockLots(List<UUID> sortedLotIds) {
-        for (UUID lotId : sortedLotIds) {
-            jdbc.queryForObject("select id from app.lots where id=? for update", UUID.class, lotId);
+        if (sortedLotIds.isEmpty()) {
+            return;
         }
+        jdbc.queryForList(
+                "select id from app.lots where id=any(?) order by id for update",
+                UUID.class,
+                JdbcSupport.uuidArray(sortedLotIds));
     }
 
     @Override
@@ -367,7 +369,7 @@ public class JdbcThreadTraceRepository implements PartyRepository, TraceabilityR
     }
 
     @Override
-    public UUID insertEvent(
+    public String insertEvent(
             UUID eventId,
             UUID brandId,
             String eventType,
@@ -378,14 +380,16 @@ public class JdbcThreadTraceRepository implements PartyRepository, TraceabilityR
             UUID actorId,
             UUID correctionOf,
             String canonicalPayload) {
-        jdbc.update(
+        return jdbc.queryForObject(
                 """
                 insert into app.lot_events
                     (id, brand_id, event_type_code, process_step_code, occurred_at, recorded_at,
                      facility_id, production_line_id, actor_id, correction_of_event_id,
                      canonical_payload, event_status)
                 values (?, ?, ?, ?, ?, now(), ?, ?, ?, ?, ?::jsonb, 'RECORDED')
+                returning canonical_payload::text
                 """,
+                String.class,
                 eventId,
                 brandId,
                 eventType,
@@ -396,51 +400,61 @@ public class JdbcThreadTraceRepository implements PartyRepository, TraceabilityR
                 actorId,
                 correctionOf,
                 canonicalPayload);
-        return eventId;
-    }
-
-    @Override
-    public String eventPayload(UUID eventId) {
-        return jdbc.queryForObject(
-                "select canonical_payload::text from app.lot_events where id=?", String.class, eventId);
     }
 
     @Override
     public void insertLinks(UUID eventId, Collection<LotLink> links) {
-        links.forEach(link -> jdbc.update(
+        if (links.isEmpty()) {
+            return;
+        }
+        List<LotLink> batch = List.copyOf(links);
+        jdbc.batchUpdate(
                 """
                 insert into app.event_lot_links
                     (event_id, lot_id, role, quantity, unit_code, mass_kg, piece_count)
                 values (?, ?, ?, ?, ?, ?, ?)
                 """,
-                eventId,
-                link.lotId(),
-                link.role(),
-                link.quantity(),
-                link.unitCode(),
-                link.massKg(),
-                link.pieceCount()));
+                batch,
+                batch.size(),
+                (ps, link) -> {
+                    ps.setObject(1, eventId);
+                    ps.setObject(2, link.lotId());
+                    ps.setString(3, link.role());
+                    ps.setBigDecimal(4, link.quantity());
+                    ps.setString(5, link.unitCode());
+                    ps.setBigDecimal(6, link.massKg());
+                    ps.setObject(7, link.pieceCount());
+                });
     }
 
     @Override
     public void insertEdges(UUID eventId, UUID brandId, Collection<Edge> edges, Instant createdAt) {
-        edges.forEach(edge -> jdbc.update(
+        if (edges.isEmpty()) {
+            return;
+        }
+        List<Edge> batch = List.copyOf(edges);
+        Timestamp createdTs = Timestamp.from(createdAt);
+        jdbc.batchUpdate(
                 """
                 insert into app.lot_edges
                     (brand_id, event_id, parent_lot_id, child_lot_id, transferred_quantity,
                      unit_code, transferred_mass_kg, transferred_piece_count, allocation_ratio, created_at)
                 values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                brandId,
-                eventId,
-                edge.parentLotId(),
-                edge.childLotId(),
-                edge.transferredQuantity(),
-                edge.unitCode(),
-                edge.transferredMassKg(),
-                edge.transferredPieceCount(),
-                edge.allocationRatio(),
-                Timestamp.from(createdAt)));
+                batch,
+                batch.size(),
+                (ps, edge) -> {
+                    ps.setObject(1, brandId);
+                    ps.setObject(2, eventId);
+                    ps.setObject(3, edge.parentLotId());
+                    ps.setObject(4, edge.childLotId());
+                    ps.setBigDecimal(5, edge.transferredQuantity());
+                    ps.setString(6, edge.unitCode());
+                    ps.setBigDecimal(7, edge.transferredMassKg());
+                    ps.setObject(8, edge.transferredPieceCount());
+                    ps.setBigDecimal(9, edge.allocationRatio());
+                    ps.setTimestamp(10, createdTs);
+                });
     }
 
     @Override
@@ -501,6 +515,27 @@ public class JdbcThreadTraceRepository implements PartyRepository, TraceabilityR
     }
 
     @Override
+    public Map<UUID, List<ChainEntry>> chains(Collection<UUID> lotIds) {
+        if (lotIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, List<ChainEntry>> grouped = new LinkedHashMap<>();
+        jdbc.query(
+                        """
+                        select c.lot_id, c.sequence_no, c.event_id, c.previous_hash, c.event_hash,
+                               e.event_type_code, e.occurred_at, e.canonical_payload::text canonical_payload
+                        from app.lot_event_chain c
+                        join app.lot_events e on e.id=c.event_id
+                        where c.lot_id=any(?)
+                        order by c.lot_id, c.sequence_no
+                        """,
+                        chainMapper(),
+                        JdbcSupport.uuidArray(lotIds))
+                .forEach(entry -> grouped.computeIfAbsent(entry.lotId(), ignored -> new ArrayList<>()).add(entry));
+        return grouped;
+    }
+
+    @Override
     public Set<UUID> upstreamLots(UUID brandId, UUID lotId) {
         return new HashSet<>(jdbc.queryForList(
                 """
@@ -528,6 +563,21 @@ public class JdbcThreadTraceRepository implements PartyRepository, TraceabilityR
         } catch (EmptyResultDataAccessException exception) {
             throw new ResourceNotFoundException("Lot was not found");
         }
+    }
+
+    @Override
+    public Map<UUID, UUID> brandsOfLots(Collection<UUID> lotIds) {
+        if (lotIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, UUID> brands = new HashMap<>();
+        jdbc.query(
+                "select id, brand_id from app.lots where id=any(?)",
+                rs -> {
+                    brands.put(rs.getObject(1, UUID.class), rs.getObject(2, UUID.class));
+                },
+                JdbcSupport.uuidArray(lotIds));
+        return brands;
     }
 
     @Override
@@ -560,28 +610,31 @@ public class JdbcThreadTraceRepository implements PartyRepository, TraceabilityR
 
     @Override
     public Map<UUID, String> lotCodes(Collection<UUID> lotIds) {
-        Map<UUID, String> codes = new HashMap<>();
-        for (UUID id : new HashSet<>(lotIds)) {
-            jdbc.queryForList("select lot_code from app.lots where id=?", String.class, id)
-                    .stream()
-                    .findFirst()
-                    .ifPresent(code -> codes.put(id, code));
+        if (lotIds.isEmpty()) {
+            return Map.of();
         }
+        Map<UUID, String> codes = new HashMap<>();
+        jdbc.query(
+                "select id, lot_code from app.lots where id=any(?)",
+                rs -> {
+                    codes.put(rs.getObject(1, UUID.class), rs.getString(2));
+                },
+                JdbcSupport.uuidArray(lotIds));
         return codes;
     }
 
     @Override
     public Map<UUID, String> eventProcessSteps(Collection<UUID> eventIds) {
-        Map<UUID, String> steps = new HashMap<>();
-        for (UUID id : new HashSet<>(eventIds)) {
-            jdbc.queryForList(
-                            "select coalesce(process_step_code, event_type_code) from app.lot_events where id=?",
-                            String.class,
-                            id)
-                    .stream()
-                    .findFirst()
-                    .ifPresent(step -> steps.put(id, step));
+        if (eventIds.isEmpty()) {
+            return Map.of();
         }
+        Map<UUID, String> steps = new HashMap<>();
+        jdbc.query(
+                "select id, coalesce(process_step_code, event_type_code) from app.lot_events where id=any(?)",
+                rs -> {
+                    steps.put(rs.getObject(1, UUID.class), rs.getString(2));
+                },
+                JdbcSupport.uuidArray(eventIds));
         return steps;
     }
 
@@ -610,49 +663,14 @@ public class JdbcThreadTraceRepository implements PartyRepository, TraceabilityR
     }
 
     private RowMapper<LotView> lotMapper() {
-        return (rs, row) -> new LotView(
-                rs.getObject("id", UUID.class),
-                rs.getObject("brand_id", UUID.class),
-                rs.getString("lot_code"),
-                rs.getString("lot_kind_code"),
-                rs.getObject("owner_party_id", UUID.class),
-                rs.getObject("facility_id", UUID.class),
-                rs.getString("lifecycle_state_code"),
-                rs.getBigDecimal("quantity"),
-                rs.getString("unit_code"),
-                rs.getBigDecimal("mass_kg"),
-                (Integer) rs.getObject("piece_count"),
-                rs.getBigDecimal("unit_price"),
-                rs.getString("currency"),
-                readMap(rs.getString("material_attributes")),
-                rs.getTimestamp("created_at").toInstant());
+        return (rs, row) -> JdbcSupport.mapLot(rs, objectMapper);
     }
 
     private RowMapper<ChainEntry> chainMapper() {
-        return (rs, row) -> new ChainEntry(
-                rs.getObject("lot_id", UUID.class),
-                rs.getLong("sequence_no"),
-                rs.getObject("event_id", UUID.class),
-                rs.getBytes("previous_hash"),
-                rs.getBytes("event_hash"),
-                rs.getString("event_type_code"),
-                rs.getTimestamp("occurred_at").toInstant(),
-                rs.getString("canonical_payload"));
+        return (rs, row) -> JdbcSupport.mapChainEntry(rs);
     }
 
     private String json(Object value) {
-        try {
-            return objectMapper.writeValueAsString(value);
-        } catch (Exception exception) {
-            throw new IllegalArgumentException("Unable to serialize JSON", exception);
-        }
-    }
-
-    private Map<String, Object> readMap(String value) {
-        try {
-            return objectMapper.readValue(value, new TypeReference<>() {});
-        } catch (Exception exception) {
-            throw new IllegalStateException("Unable to read stored JSON", exception);
-        }
+        return JdbcSupport.toJson(objectMapper, value);
     }
 }

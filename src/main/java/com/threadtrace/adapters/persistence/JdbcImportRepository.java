@@ -18,7 +18,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
-import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 @Repository
@@ -80,22 +79,27 @@ public class JdbcImportRepository implements ImportRepository {
 
     @Override
     public void insertRejections(UUID jobId, List<ImportRejectionView> rejections) {
-        for (ImportRejectionView rejection : rejections) {
-            jdbc.update(
-                    """
-                    insert into app.import_rejections
-                        (id, import_job_id, row_number, field_name, error_code, rejected_value, message, raw_row)
-                    values (?, ?, ?, ?, ?, ?, ?, ?::jsonb)
-                    """,
-                    rejection.id(),
-                    jobId,
-                    rejection.rowNumber(),
-                    rejection.fieldName(),
-                    rejection.errorCode(),
-                    rejection.rejectedValue(),
-                    rejection.message(),
-                    json(rejection.rawRow()));
+        if (rejections.isEmpty()) {
+            return;
         }
+        jdbc.batchUpdate(
+                """
+                insert into app.import_rejections
+                    (id, import_job_id, row_number, field_name, error_code, rejected_value, message, raw_row)
+                values (?, ?, ?, ?, ?, ?, ?, ?::jsonb)
+                """,
+                rejections,
+                rejections.size(),
+                (ps, rejection) -> {
+                    ps.setObject(1, rejection.id());
+                    ps.setObject(2, jobId);
+                    ps.setInt(3, rejection.rowNumber());
+                    ps.setString(4, rejection.fieldName());
+                    ps.setString(5, rejection.errorCode());
+                    ps.setString(6, rejection.rejectedValue());
+                    ps.setString(7, rejection.message());
+                    ps.setString(8, json(rejection.rawRow()));
+                });
     }
 
     @Override
@@ -255,35 +259,22 @@ public class JdbcImportRepository implements ImportRepository {
             String destinationCountry,
             String buyerReference,
             Instant shippedAt) {
-        UUID shipmentId = jdbc.queryForList(
-                        "select id from app.shipments where brand_id=? and shipment_code=?",
-                        UUID.class,
-                        brandId,
-                        shipmentCode)
-                .stream()
-                .findFirst()
-                .orElse(null);
-        if (shipmentId == null) {
-            shipmentId = UUID.randomUUID();
-            jdbc.update(
-                    """
-                    insert into app.shipments
-                        (id, brand_id, shipment_code, buyer_reference, destination_country, shipped_at, metadata)
-                    values (?, ?, ?, ?, ?, ?, '{}'::jsonb)
-                    on conflict (brand_id, shipment_code) do nothing
-                    """,
-                    shipmentId,
-                    brandId,
-                    shipmentCode,
-                    buyerReference,
-                    destinationCountry,
-                    shippedAt == null ? null : Timestamp.from(shippedAt));
-            shipmentId = jdbc.queryForObject(
-                    "select id from app.shipments where brand_id=? and shipment_code=?",
-                    UUID.class,
-                    brandId,
-                    shipmentCode);
-        }
+        UUID shipmentId = jdbc.queryForObject(
+                """
+                insert into app.shipments
+                    (id, brand_id, shipment_code, buyer_reference, destination_country, shipped_at, metadata)
+                values (?, ?, ?, ?, ?, ?, '{}'::jsonb)
+                on conflict (brand_id, shipment_code) do update
+                set brand_id = app.shipments.brand_id
+                returning id
+                """,
+                UUID.class,
+                UUID.randomUUID(),
+                brandId,
+                shipmentCode,
+                buyerReference,
+                destinationCountry,
+                shippedAt == null ? null : Timestamp.from(shippedAt));
         jdbc.update(
                 """
                 insert into app.shipment_lots
@@ -334,22 +325,7 @@ public class JdbcImportRepository implements ImportRepository {
     }
 
     private LotView lot(ResultSet rs, int row) throws SQLException {
-        return new LotView(
-                rs.getObject("id", UUID.class),
-                rs.getObject("brand_id", UUID.class),
-                rs.getString("lot_code"),
-                rs.getString("lot_kind_code"),
-                rs.getObject("owner_party_id", UUID.class),
-                rs.getObject("facility_id", UUID.class),
-                rs.getString("lifecycle_state_code"),
-                rs.getBigDecimal("quantity"),
-                rs.getString("unit_code"),
-                rs.getBigDecimal("mass_kg"),
-                (Integer) rs.getObject("piece_count"),
-                rs.getBigDecimal("unit_price"),
-                rs.getString("currency"),
-                readMap(rs.getString("material_attributes")),
-                rs.getTimestamp("created_at").toInstant());
+        return JdbcSupport.mapLot(rs, mapper);
     }
 
     private UUID tryParseUuid(String value) {
@@ -364,18 +340,10 @@ public class JdbcImportRepository implements ImportRepository {
     }
 
     private String json(Object value) {
-        try {
-            return mapper.writeValueAsString(value);
-        } catch (Exception exception) {
-            throw new IllegalArgumentException("Unable to serialize JSON", exception);
-        }
+        return JdbcSupport.toJson(mapper, value);
     }
 
     private Map<String, Object> readMap(String value) {
-        try {
-            return mapper.readValue(value, new TypeReference<>() {});
-        } catch (Exception exception) {
-            throw new IllegalStateException("Unable to read stored JSON", exception);
-        }
+        return JdbcSupport.readMap(mapper, value);
     }
 }

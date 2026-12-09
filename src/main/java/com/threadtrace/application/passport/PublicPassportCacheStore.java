@@ -10,6 +10,4 @@ public interface PublicPassportCacheStore {
             String versionKey, String snapshotJson, String pointerKey, String version, Duration ttl);
 
     void put(String key, String value, Duration ttl);
-
-    void evict(String key);
 }

@@ -2,16 +2,30 @@ package com.threadtrace.adapters.security;
 
 import static org.springframework.security.config.http.SessionCreationPolicy.STATELESS;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.sql.Array;
+import java.sql.SQLException;
+import java.time.Duration;
+import java.util.ArrayList;
+import java.util.HexFormat;
+import java.util.List;
+import java.util.Locale;
+import javax.crypto.Mac;
+import javax.crypto.spec.SecretKeySpec;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.annotation.Order;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.jdbc.core.JdbcTemplate;
 
 @Configuration(proxyBeanMethods = false)
 public class SecurityConfiguration {
@@ -92,53 +106,116 @@ public class SecurityConfiguration {
 
     @Bean
     PasswordEncoder passwordEncoder() {
-        return new BCryptPasswordEncoder();
+        BCryptPasswordEncoder delegate = new BCryptPasswordEncoder();
+        byte[] hmacKey = new byte[32];
+        new SecureRandom().nextBytes(hmacKey);
+        SecretKeySpec secretKey = new SecretKeySpec(hmacKey, "HmacSHA256");
+        Cache<String, Boolean> verifiedCache =
+                Caffeine.newBuilder().maximumSize(2_000).expireAfterWrite(Duration.ofSeconds(15)).build();
+        return new PasswordEncoder() {
+            @Override
+            public String encode(CharSequence rawPassword) {
+                return delegate.encode(rawPassword);
+            }
+
+            @Override
+            public boolean matches(CharSequence rawPassword, String encodedPassword) {
+                if (rawPassword == null || encodedPassword == null) {
+                    return false;
+                }
+                String digestKey = hmacKeyedDigest(secretKey, rawPassword, encodedPassword);
+                if (Boolean.TRUE.equals(verifiedCache.getIfPresent(digestKey))) {
+                    return true;
+                }
+                boolean matched = delegate.matches(rawPassword, encodedPassword);
+                if (matched) {
+                    verifiedCache.put(digestKey, Boolean.TRUE);
+                }
+                return matched;
+            }
+        };
     }
 
     @Bean
     UserDetailsService userDetailsService(JdbcTemplate jdbc) {
+        Cache<String, CachedAccount> userCache =
+                Caffeine.newBuilder().maximumSize(1_000).expireAfterWrite(Duration.ofSeconds(15)).build();
         return username -> {
-            var user = jdbc.query(
-                            """
-                            select username, password_hash, enabled
-                            from app.app_users where lower(username)=lower(?)
-                            """,
-                            (rs, row) -> new Object[] {
-                                rs.getString("username"), rs.getString("password_hash"), rs.getBoolean("enabled")
-                            },
-                            username)
-                    .stream()
-                    .findFirst()
-                    .orElseThrow(() -> new org.springframework.security.core.userdetails.UsernameNotFoundException(
-                            "User not found"));
-            var authorities = new java.util.ArrayList<String>(jdbc.queryForList(
-                    """
-                    select r.role_code from app.user_roles r
-                    join app.app_users u on u.id=r.user_id
-                    where lower(u.username)=lower(?)
-                    """,
-                    String.class,
-                    username));
-            var membershipRoles = jdbc.queryForList(
-                    """
-                    select distinct m.role_code from app.user_brand_memberships m
-                    join app.app_users u on u.id=m.user_id
-                    where lower(u.username)=lower(?)
-                    """,
-                    String.class,
-                    username);
-            if (!membershipRoles.isEmpty()) {
-                authorities.add("ROLE_BRAND");
-                if (membershipRoles.stream().anyMatch(role -> role.equalsIgnoreCase("FACTORY_USER")
-                        || role.equalsIgnoreCase("ROLE_FACTORY"))) {
-                    authorities.add("ROLE_FACTORY");
-                }
+            String normalized = username == null ? "" : username.toLowerCase(Locale.ROOT);
+            CachedAccount account = userCache.getIfPresent(normalized);
+            if (account == null) {
+                account = jdbc.query(
+                                """
+                                select u.username,
+                                       u.password_hash,
+                                       u.enabled,
+                                       coalesce(array_agg(distinct r.role_code) filter (where r.role_code is not null), '{}') as roles,
+                                       coalesce(array_agg(distinct m.role_code) filter (where m.role_code is not null), '{}') as membership_roles
+                                from app.app_users u
+                                left join app.user_roles r on r.user_id=u.id
+                                left join app.user_brand_memberships m on m.user_id=u.id
+                                where lower(u.username)=lower(?)
+                                group by u.id
+                                """,
+                                (rs, row) -> {
+                                    List<String> authorities = new ArrayList<>(textArray(rs.getArray("roles")));
+                                    List<String> memberships = textArray(rs.getArray("membership_roles"));
+                                    if (!memberships.isEmpty()) {
+                                        authorities.add("ROLE_BRAND");
+                                        if (memberships.stream().anyMatch(role ->
+                                                role.equalsIgnoreCase("FACTORY_USER")
+                                                        || role.equalsIgnoreCase("ROLE_FACTORY"))) {
+                                            authorities.add("ROLE_FACTORY");
+                                        }
+                                    }
+                                    return new CachedAccount(
+                                            rs.getString("username"),
+                                            rs.getString("password_hash"),
+                                            rs.getBoolean("enabled"),
+                                            List.copyOf(authorities));
+                                },
+                                username)
+                        .stream()
+                        .findFirst()
+                        .orElseThrow(() -> new UsernameNotFoundException("User not found"));
+                userCache.put(normalized, account);
             }
-            return User.withUsername((String) user[0])
-                    .password((String) user[1])
-                    .disabled(!(Boolean) user[2])
-                    .authorities(authorities.toArray(String[]::new))
+            return User.withUsername(account.username())
+                    .password(account.passwordHash())
+                    .disabled(!account.enabled())
+                    .authorities(account.authorities().toArray(String[]::new))
                     .build();
         };
     }
+
+    private static List<String> textArray(Array array) throws SQLException {
+        if (array == null) {
+            return List.of();
+        }
+        Object[] values = (Object[]) array.getArray();
+        List<String> items = new ArrayList<>(values.length);
+        for (Object value : values) {
+            if (value != null) {
+                items.add(value.toString());
+            }
+        }
+        return items;
+    }
+
+    private static String hmacKeyedDigest(
+            SecretKeySpec key, CharSequence rawPassword, String encodedPassword) {
+        try {
+            Mac mac = Mac.getInstance("HmacSHA256");
+            mac.init(key);
+            mac.update(rawPassword.toString().getBytes(StandardCharsets.UTF_8));
+            mac.update((byte) 0);
+            mac.update(encodedPassword.getBytes(StandardCharsets.UTF_8));
+            return HexFormat.of().formatHex(mac.doFinal());
+        } catch (Exception exception) {
+            throw new IllegalStateException("Unable to hash credential cache key", exception);
+        }
+    }
+
+    private record CachedAccount(
+            String username, String passwordHash, boolean enabled, List<String> authorities) {}
 }

@@ -1,7 +1,6 @@
 package com.threadtrace.config;
 
 import jakarta.validation.Valid;
-import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import java.net.URI;
@@ -13,7 +12,6 @@ import org.springframework.validation.annotation.Validated;
 @Validated
 @ConfigurationProperties("threadtrace")
 public record ThreadTraceProperties(
-        @NotBlank String serviceName,
         @NotNull URI publicBaseUrl,
         @Valid @NotNull Storage storage,
         @Valid @NotNull Cache cache) {

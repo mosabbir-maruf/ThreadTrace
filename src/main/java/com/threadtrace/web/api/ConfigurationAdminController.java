@@ -4,6 +4,7 @@ import com.threadtrace.application.audit.AuditService;
 import com.threadtrace.application.phase3.ConfigurationAdminService;
 import com.threadtrace.application.phase3.PhaseThreeModels.EmissionFactor;
 import com.threadtrace.application.phase3.PhaseThreeModels.ProcessRule;
+import com.threadtrace.application.security.BrandScopeResolver;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -21,7 +22,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -46,7 +46,7 @@ public class ConfigurationAdminController {
     @Operation(summary = "Register a new certificate type catalog entry")
     void certificateType(
             Authentication authentication, @Valid @RequestBody CertificateTypeRequest request) {
-        requireAuditor(authentication);
+        BrandScopeResolver.requireAuditor(authentication);
         configuration.createCertificateType(request.code(), request.name(), request.claimCodes());
         audit.record(authentication.getName(), "CONFIG_CERTIFICATE_TYPE_CREATED", "CONFIG", request.code(), Map.of());
     }
@@ -55,7 +55,7 @@ public class ConfigurationAdminController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Register a new claim type catalog entry")
     void claimType(Authentication authentication, @Valid @RequestBody ClaimTypeRequest request) {
-        requireAuditor(authentication);
+        BrandScopeResolver.requireAuditor(authentication);
         configuration.createClaimType(request.code(), request.name(), request.publicLabel());
         audit.record(authentication.getName(), "CONFIG_CLAIM_TYPE_CREATED", "CONFIG", request.code(), Map.of());
     }
@@ -64,7 +64,7 @@ public class ConfigurationAdminController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Register a new manufacturing process step")
     void processStep(Authentication authentication, @Valid @RequestBody ProcessStepRequest request) {
-        requireAuditor(authentication);
+        BrandScopeResolver.requireAuditor(authentication);
         configuration.createProcessStep(request.code(), request.name(), request.sequence());
         audit.record(authentication.getName(), "CONFIG_PROCESS_STEP_CREATED", "CONFIG", request.code(), Map.of());
     }
@@ -73,7 +73,7 @@ public class ConfigurationAdminController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Register a new environmental emission factor")
     UUID emissionFactor(Authentication authentication, @Valid @RequestBody FactorRequest request) {
-        requireAuditor(authentication);
+        BrandScopeResolver.requireAuditor(authentication);
         UUID id = configuration.createFactor(
                 new EmissionFactor(
                         null,
@@ -93,7 +93,7 @@ public class ConfigurationAdminController {
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Register a mass-balance / loss process rule")
     UUID processRule(Authentication authentication, @Valid @RequestBody RuleRequest request) {
-        requireAuditor(authentication);
+        BrandScopeResolver.requireAuditor(authentication);
         UUID id = configuration.createRule(
                 new ProcessRule(
                         request.processStep(),
@@ -104,14 +104,6 @@ public class ConfigurationAdminController {
                 request.validFrom());
         audit.record(authentication.getName(), "CONFIG_PROCESS_RULE_CREATED", "CONFIG", id.toString(), Map.of("processStep", request.processStep()));
         return id;
-    }
-
-    private void requireAuditor(Authentication authentication) {
-        boolean auditor = authentication.getAuthorities().stream()
-                .anyMatch(authority -> authority.getAuthority().equals("ROLE_AUDITOR"));
-        if (!auditor) {
-            throw new AccessDeniedException("Auditor role is required");
-        }
     }
 
     record CertificateTypeRequest(

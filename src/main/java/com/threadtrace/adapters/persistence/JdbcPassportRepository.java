@@ -17,6 +17,7 @@ import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -25,7 +26,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
-import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 @Repository
@@ -81,13 +81,21 @@ public class JdbcPassportRepository implements PassportRepository {
         UUID passportId = existing == null ? UUID.randomUUID() : existing.id();
         int version = existing == null ? 1 : existing.version() + 1;
         List<UUID> upstream = upstream(command.brandId(), command.shipmentId());
-        long sourceRevision = upstream.stream()
-                .mapToLong(id -> Optional.ofNullable(jdbc.queryForObject(
-                                "select coalesce(max(sequence_no),0) from app.lot_event_chain where lot_id=?",
+        long sourceRevision = upstream.isEmpty()
+                ? 0L
+                : Optional.ofNullable(jdbc.queryForObject(
+                                """
+                                select coalesce(sum(latest_seq), 0)
+                                from (
+                                    select max(sequence_no) as latest_seq
+                                    from app.lot_event_chain
+                                    where lot_id=any(?)
+                                    group by lot_id
+                                ) seqs
+                                """,
                                 Long.class,
-                                id))
-                        .orElse(0L))
-                .sum();
+                                JdbcSupport.uuidArray(upstream)))
+                        .orElse(0L);
         List<String> findings = findings(upstream);
         boolean orphan = findings.contains("ORPHAN_LOT");
         boolean overclaimed = findings.contains("OVERCLAIMED_CONTENT");
@@ -352,39 +360,40 @@ public class JdbcPassportRepository implements PassportRepository {
     }
 
     private List<JourneyStage> journey(List<UUID> lots) {
-        Map<JourneyStage, StageMeta> ordered = new LinkedHashMap<>();
-        for (UUID lot : lots) {
-            jdbc.query(
-                    """
-                    select e.process_step_code,
-                           p.country_code,
-                           to_char(e.occurred_at at time zone 'UTC','YYYY-MM') as stage_month,
-                           min(e.occurred_at) as first_occurred_at,
-                           coalesce(s.sequence_hint, 999) as sequence_hint
-                    from app.event_lot_links l
-                    join app.lot_events e on e.id=l.event_id
-                    join app.lots x on x.id=l.lot_id
-                    join app.parties p on p.id=x.owner_party_id
-                    left join app.config_process_steps s on s.code=e.process_step_code
-                    where l.lot_id=?
-                    group by e.process_step_code,p.country_code,stage_month,s.sequence_hint
-                    """,
-                    (rs, row) -> {
-                        var stage = new JourneyStage(rs.getString(1), rs.getString(2), rs.getString(3));
-                        var meta = new StageMeta(
-                                rs.getTimestamp(4).toInstant(),
-                                rs.getInt(5),
-                                pipelineRank(rs.getString(1)));
-                        ordered.merge(stage, meta, (left, right) -> new StageMeta(
-                                left.firstOccurredAt().isBefore(right.firstOccurredAt())
-                                        ? left.firstOccurredAt()
-                                        : right.firstOccurredAt(),
-                                Math.min(left.sequenceHint(), right.sequenceHint()),
-                                Math.min(left.pipelineRank(), right.pipelineRank())));
-                        return stage;
-                    },
-                    lot);
+        if (lots.isEmpty()) {
+            return List.of();
         }
+        Map<JourneyStage, StageMeta> ordered = new LinkedHashMap<>();
+        jdbc.query(
+                """
+                select e.process_step_code,
+                       p.country_code,
+                       to_char(e.occurred_at at time zone 'UTC','YYYY-MM') as stage_month,
+                       min(e.occurred_at) as first_occurred_at,
+                       coalesce(s.sequence_hint, 999) as sequence_hint
+                from app.event_lot_links l
+                join app.lot_events e on e.id=l.event_id
+                join app.lots x on x.id=l.lot_id
+                join app.parties p on p.id=x.owner_party_id
+                left join app.config_process_steps s on s.code=e.process_step_code
+                where l.lot_id=any(?)
+                group by e.process_step_code,p.country_code,stage_month,s.sequence_hint
+                """,
+                (rs, row) -> {
+                    var stage = new JourneyStage(rs.getString(1), rs.getString(2), rs.getString(3));
+                    var meta = new StageMeta(
+                            rs.getTimestamp(4).toInstant(),
+                            rs.getInt(5),
+                            pipelineRank(rs.getString(1)));
+                    ordered.merge(stage, meta, (left, right) -> new StageMeta(
+                            left.firstOccurredAt().isBefore(right.firstOccurredAt())
+                                    ? left.firstOccurredAt()
+                                    : right.firstOccurredAt(),
+                            Math.min(left.sequenceHint(), right.sequenceHint()),
+                            Math.min(left.pipelineRank(), right.pipelineRank())));
+                    return stage;
+                },
+                JdbcSupport.uuidArray(lots));
         return ordered.entrySet().stream()
                 .sorted(Comparator.<Map.Entry<JourneyStage, StageMeta>, Instant>comparing(
                                 e -> e.getValue().firstOccurredAt())
@@ -485,36 +494,44 @@ public class JdbcPassportRepository implements PassportRepository {
     }
 
     private List<String> findings(List<UUID> lots) {
-        List<String> result = new ArrayList<>();
-        lots.forEach(lot -> result.addAll(jdbc.queryForList(
+        if (lots.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.queryForList(
                 """
                 select distinct finding_type_code from app.quality_findings
-                where lot_id=? and status='OPEN'
+                where lot_id=any(?) and status='OPEN'
+                order by finding_type_code
                 """,
                 String.class,
-                lot)));
-        return result.stream().distinct().sorted().toList();
+                JdbcSupport.uuidArray(lots));
     }
 
     private List<String> internalSupplierIds(List<UUID> lots) {
-        List<String> result = new ArrayList<>();
-        lots.forEach(lot -> result.addAll(jdbc.queryForList(
+        if (lots.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.queryForList(
                 """
-                select coalesce(p.external_identifier,p.id::text) from app.lots l
-                join app.parties p on p.id=l.owner_party_id where l.id=?
+                select distinct coalesce(p.external_identifier,p.id::text) as ext_id
+                from app.lots l
+                join app.parties p on p.id=l.owner_party_id
+                where l.id=any(?)
+                order by ext_id
                 """,
                 String.class,
-                lot)));
-        return result.stream().distinct().sorted().toList();
+                JdbcSupport.uuidArray(lots));
     }
 
     private List<ConfidentialSupplier> confidentialSuppliers(List<UUID> lots) {
-        List<ConfidentialSupplier> result = new ArrayList<>();
-        lots.forEach(lot -> result.addAll(jdbc.query(
+        if (lots.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.query(
                 """
-                select p.id,p.legal_name,f.exact_address,f.worker_count,l.unit_price,l.currency
+                select distinct p.id,p.legal_name,f.exact_address,f.worker_count,l.unit_price,l.currency
                 from app.lots l join app.parties p on p.id=l.owner_party_id
-                left join app.facilities f on f.id=l.facility_id where l.id=?
+                left join app.facilities f on f.id=l.facility_id where l.id=any(?)
                 """,
                 (rs, row) -> new ConfidentialSupplier(
                         rs.getObject(1, UUID.class),
@@ -523,8 +540,7 @@ public class JdbcPassportRepository implements PassportRepository {
                         (Integer) rs.getObject(4),
                         rs.getBigDecimal(5),
                         rs.getString(6)),
-                lot)));
-        return result.stream().distinct().toList();
+                JdbcSupport.uuidArray(lots));
     }
 
     @SuppressWarnings("unchecked")
@@ -545,18 +561,23 @@ public class JdbcPassportRepository implements PassportRepository {
 
     private String rootHash(List<UUID> lots) {
         try {
+            Map<UUID, byte[]> latest = new HashMap<>(lots.size());
+            if (!lots.isEmpty()) {
+                jdbc.query(
+                        """
+                        select distinct on (lot_id) lot_id, event_hash
+                        from app.lot_event_chain
+                        where lot_id=any(?)
+                        order by lot_id, sequence_no desc
+                        """,
+                        rs -> {
+                            latest.put(rs.getObject(1, UUID.class), rs.getBytes(2));
+                        },
+                        JdbcSupport.uuidArray(lots));
+            }
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             lots.stream().sorted().forEach(id -> {
-                byte[] hash = jdbc.query(
-                                """
-                                select event_hash from app.lot_event_chain where lot_id=?
-                                order by sequence_no desc limit 1
-                                """,
-                                (rs, row) -> rs.getBytes(1),
-                                id)
-                        .stream()
-                        .findFirst()
-                        .orElse(id.toString().getBytes(StandardCharsets.UTF_8));
+                byte[] hash = latest.getOrDefault(id, id.toString().getBytes(StandardCharsets.UTF_8));
                 digest.update(hash);
             });
             return HexFormat.of().formatHex(digest.digest());
@@ -577,27 +598,15 @@ public class JdbcPassportRepository implements PassportRepository {
     }
 
     private String json(Object value) {
-        try {
-            return mapper.writeValueAsString(value);
-        } catch (Exception exception) {
-            throw new IllegalArgumentException("Unable to serialize passport", exception);
-        }
+        return JdbcSupport.toJson(mapper, value);
     }
 
     private Map<String, Object> map(String value) {
-        try {
-            return mapper.readValue(value, new TypeReference<>() {});
-        } catch (Exception exception) {
-            throw new IllegalStateException("Unable to read material attributes", exception);
-        }
+        return JdbcSupport.readMap(mapper, value);
     }
 
     private <T> T read(String value, Class<T> type) {
-        try {
-            return mapper.readValue(value, type);
-        } catch (Exception exception) {
-            throw new IllegalStateException("Unable to read passport snapshot", exception);
-        }
+        return JdbcSupport.readValue(mapper, value, type);
     }
 
     private record Shipment(

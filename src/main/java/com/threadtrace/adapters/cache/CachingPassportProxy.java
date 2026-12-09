@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Clock;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Optional;
@@ -29,7 +30,8 @@ public class CachingPassportProxy implements PublicPassportCacheReader, PublicPa
     private final ObjectMapper mapper;
     private final Clock clock;
     private final Duration redisTtl;
-    private final Cache<String, String> l1;
+    private final Cache<String, CachedProjection> l1;
+    private final Cache<String, Integer> currentVersions;
 
     @Autowired
     public CachingPassportProxy(
@@ -53,17 +55,21 @@ public class CachingPassportProxy implements PublicPassportCacheReader, PublicPa
         this.clock = clock;
         this.redisTtl = redisTtl;
         this.l1 = Caffeine.newBuilder().maximumSize(10_000).expireAfterWrite(l1Ttl).build();
+        this.currentVersions = Caffeine.newBuilder().maximumSize(10_000).expireAfterWrite(l1Ttl).build();
     }
 
     @Override
     public PublicPassportEnvelope read(String passportCode, Integer requestedVersion) {
         int version = requestedVersion == null ? currentVersion(passportCode) : requestedVersion;
         String key = versionKey(passportCode, version);
-        String json = l1.getIfPresent(key);
-        if (json == null) {
-            json = redisValue(key).orElse(null);
-            if (json != null) l1.put(key, json);
+        Instant now = clock.instant();
+        CachedProjection cached = l1.getIfPresent(key);
+        if (cached != null) {
+            CachedProjection effective = revalidateExpiry(key, cached, now);
+            return new PublicPassportEnvelope(effective.snapshot(), effective.etag(), requestedVersion != null);
         }
+
+        String json = redisValue(key).orElse(null);
         if (json == null) {
             PassportRepository.PublicProjection projection;
             try {
@@ -77,58 +83,50 @@ public class CachingPassportProxy implements PublicPassportCacheReader, PublicPa
             }
             json = projection.snapshotJson();
             putBestEffort(key, json);
-            if (requestedVersion == null) putBestEffort(pointerKey(passportCode), Integer.toString(version));
-            l1.put(key, json);
+            if (requestedVersion == null) {
+                putBestEffort(pointerKey(passportCode), Integer.toString(version));
+                currentVersions.put(passportCode, version);
+            }
         }
-        PublicPassportSnapshot filtered = filterExpired(read(json));
-        return new PublicPassportEnvelope(filtered, etag(filtered), requestedVersion != null);
+        CachedProjection loaded = toProjection(filterExpired(read(json), now));
+        l1.put(key, loaded);
+        return new PublicPassportEnvelope(loaded.snapshot(), loaded.etag(), requestedVersion != null);
     }
 
     @Override
     public void publish(BuiltPassport passport) {
         String code = passport.source().passportCode();
         int version = passport.source().version();
-        String json = write(passport.publicSnapshot());
+        PublicPassportSnapshot snapshot = passport.publicSnapshot();
+        String json = write(snapshot);
         String versionKey = versionKey(code, version);
         String pointerKey = pointerKey(code);
         redis.putVersionAndCurrent(versionKey, json, pointerKey, Integer.toString(version), redisTtl);
-        l1.put(versionKey, json);
-        l1.put(pointerKey, Integer.toString(version));
-    }
-
-    @Override
-    public void evict(String passportCode) {
-        String pointer = pointerKey(passportCode);
-        String current = l1.getIfPresent(pointer);
-        if (current == null) {
-            current = redisValue(pointer).orElse(null);
-        }
-        l1.invalidate(pointer);
-        redis.evict(pointer);
-        if (current != null) {
-            String key = versionKey(passportCode, Integer.parseInt(current));
-            l1.invalidate(key);
-            redis.evict(key);
-        }
+        l1.put(versionKey, toProjection(snapshot, json));
+        currentVersions.put(code, version);
     }
 
     private int currentVersion(String code) {
-        String pointer = pointerKey(code);
-        String value = l1.getIfPresent(pointer);
-        if (value == null) {
-            value = redisValue(pointer).orElse(null);
-            if (value != null) l1.put(pointer, value);
+        Integer cached = currentVersions.getIfPresent(code);
+        if (cached != null) {
+            return cached;
         }
-        if (value != null) return Integer.parseInt(value);
+        String pointer = pointerKey(code);
+        String value = redisValue(pointer).orElse(null);
+        if (value != null) {
+            int version = Integer.parseInt(value);
+            currentVersions.put(code, version);
+            return version;
+        }
         try {
             var projection = repository.publicProjection(code, null)
                     .orElseThrow(() -> new ResourceNotFoundException("Passport was not found"));
-            value = Integer.toString(projection.version());
-            l1.put(pointer, value);
-            l1.put(versionKey(code, projection.version()), projection.snapshotJson());
-            putBestEffort(pointer, value);
-            putBestEffort(versionKey(code, projection.version()), projection.snapshotJson());
-            return projection.version();
+            int version = projection.version();
+            currentVersions.put(code, version);
+            l1.put(versionKey(code, version), toProjection(filterExpired(read(projection.snapshotJson()), clock.instant())));
+            putBestEffort(pointer, Integer.toString(version));
+            putBestEffort(versionKey(code, version), projection.snapshotJson());
+            return version;
         } catch (ResourceNotFoundException exception) {
             throw exception;
         } catch (RuntimeException exception) {
@@ -153,9 +151,23 @@ public class CachingPassportProxy implements PublicPassportCacheReader, PublicPa
         }
     }
 
-    private PublicPassportSnapshot filterExpired(PublicPassportSnapshot snapshot) {
+    private CachedProjection revalidateExpiry(String key, CachedProjection cached, Instant now) {
+        boolean anyExpired = cached.snapshot().claims().stream().anyMatch(claim -> now.isAfter(claim.validUntil()));
+        if (!anyExpired) {
+            return cached;
+        }
+        CachedProjection updated = toProjection(filterExpired(cached.snapshot(), now));
+        l1.put(key, updated);
+        return updated;
+    }
+
+    private PublicPassportSnapshot filterExpired(PublicPassportSnapshot snapshot, Instant now) {
+        boolean anyExpired = snapshot.claims().stream().anyMatch(claim -> now.isAfter(claim.validUntil()));
+        if (!anyExpired) {
+            return snapshot;
+        }
         List<VerifiedClaim> currentClaims = snapshot.claims().stream()
-                .filter(claim -> !clock.instant().isAfter(claim.validUntil()))
+                .filter(claim -> !now.isAfter(claim.validUntil()))
                 .toList();
         return new PublicPassportSnapshot(
                 snapshot.passportCode(),
@@ -172,6 +184,14 @@ public class CachingPassportProxy implements PublicPassportCacheReader, PublicPa
                 snapshot.endOfLife(),
                 snapshot.extensions(),
                 snapshot.integrity());
+    }
+
+    private CachedProjection toProjection(PublicPassportSnapshot snapshot) {
+        return toProjection(snapshot, write(snapshot));
+    }
+
+    private CachedProjection toProjection(PublicPassportSnapshot snapshot, String json) {
+        return new CachedProjection(snapshot, sha256Etag(json));
     }
 
     private String versionKey(String code, int version) {
@@ -198,13 +218,15 @@ public class CachingPassportProxy implements PublicPassportCacheReader, PublicPa
         }
     }
 
-    private String etag(PublicPassportSnapshot snapshot) {
+    private String sha256Etag(String json) {
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")
-                    .digest(write(snapshot).getBytes(StandardCharsets.UTF_8));
+                    .digest(json.getBytes(StandardCharsets.UTF_8));
             return "\"" + HexFormat.of().formatHex(digest) + "\"";
         } catch (java.security.NoSuchAlgorithmException exception) {
             throw new IllegalStateException(exception);
         }
     }
+
+    private record CachedProjection(PublicPassportSnapshot snapshot, String etag) {}
 }

@@ -46,9 +46,4 @@ public class RedisPublicPassportCacheStore implements PublicPassportCacheStore {
     public void put(String key, String value, Duration ttl) {
         redis.opsForValue().set(key, value, ttl);
     }
-
-    @Override
-    public void evict(String key) {
-        redis.delete(key);
-    }
 }

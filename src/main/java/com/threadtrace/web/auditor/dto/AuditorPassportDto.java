@@ -1,20 +1,18 @@
 package com.threadtrace.web.auditor.dto;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
 import com.threadtrace.application.passport.PassportModels.AuditorPassportSnapshot;
+import com.threadtrace.web.brand.dto.BrandPassportDto;
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+@JsonInclude(JsonInclude.Include.NON_EMPTY)
 public record AuditorPassportDto(
-        String passportCode,
-        int version,
-        UUID brandId,
-        Instant generatedAt,
+        BrandPassportDto brandPassport,
         List<ConfidentialSupplierDto> suppliers,
         List<String> openFindings,
-        Map<String, Object> brandSnapshot,
         Map<String, Object> extensions) {
     public record ConfidentialSupplierDto(
             UUID partyId,
@@ -24,13 +22,9 @@ public record AuditorPassportDto(
             BigDecimal unitPrice,
             String currency) {}
 
-    public static AuditorPassportDto from(
-            AuditorPassportSnapshot snapshot, tools.jackson.databind.ObjectMapper mapper) {
+    public static AuditorPassportDto from(AuditorPassportSnapshot snapshot) {
         return new AuditorPassportDto(
-                snapshot.brandView().publicView().passportCode(),
-                snapshot.brandView().publicView().version(),
-                snapshot.brandView().brandId(),
-                snapshot.brandView().publicView().generatedAt(),
+                BrandPassportDto.from(snapshot.brandView()),
                 snapshot.suppliers().stream()
                         .map(supplier -> new ConfidentialSupplierDto(
                                 supplier.partyId(),
@@ -41,7 +35,6 @@ public record AuditorPassportDto(
                                 supplier.currency()))
                         .toList(),
                 snapshot.openFindings(),
-                mapper.convertValue(snapshot.brandView(), Map.class),
                 snapshot.extensions());
     }
 }

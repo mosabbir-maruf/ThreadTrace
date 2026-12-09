@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.servlet.http.HttpServletResponse;
+import java.util.function.Consumer;
 import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -37,20 +38,7 @@ public class PublicPassportController {
             @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch,
             Model model,
             HttpServletResponse response) {
-        try {
-            PublicPassportEnvelope envelope = passports.read(code, version);
-            if (envelope.etag().equals(ifNoneMatch)) return notModified(envelope);
-            headers(response, envelope);
-            model.addAttribute("publicNav", "passport");
-            model.addAttribute("passport", PublicPassportDto.from(envelope.snapshot()));
-            model.addAttribute("historical", envelope.historical());
-            return "public/passport";
-        } catch (ResourceNotFoundException exception) {
-            response.setStatus(404);
-            model.addAttribute("publicNav", "passport");
-            model.addAttribute("passportCode", code);
-            return "public/passport-not-found";
-        }
+        return renderPage(code, version, ifNoneMatch, model, response, "public/passport", dto -> {});
     }
 
     @GetMapping(value = "/p/{code}.json", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -77,24 +65,11 @@ public class PublicPassportController {
             @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch,
             Model model,
             HttpServletResponse response) {
-        try {
-            PublicPassportEnvelope envelope = passports.read(code, version);
-            if (envelope.etag().equals(ifNoneMatch)) return notModified(envelope);
-            headers(response, envelope);
-            PublicPassportDto dto = PublicPassportDto.from(envelope.snapshot());
+        return renderPage(code, version, ifNoneMatch, model, response, "public/qr", dto -> {
             String query = "?v=" + dto.version();
-            model.addAttribute("publicNav", "passport");
-            model.addAttribute("passport", dto);
-            model.addAttribute("historical", envelope.historical());
             model.addAttribute("qrUrl", "/p/" + dto.passportCode() + "/qr.svg" + query);
             model.addAttribute("targetUrl", "/p/" + dto.passportCode() + query);
-            return "public/qr";
-        } catch (ResourceNotFoundException exception) {
-            response.setStatus(404);
-            model.addAttribute("publicNav", "passport");
-            model.addAttribute("passportCode", code);
-            return "public/passport-not-found";
-        }
+        });
     }
 
     @GetMapping(value = "/p/{code}/qr.svg", produces = "image/svg+xml")
@@ -122,14 +97,27 @@ public class PublicPassportController {
             @RequestHeader(value = HttpHeaders.IF_NONE_MATCH, required = false) String ifNoneMatch,
             Model model,
             HttpServletResponse response) {
+        return renderPage(code, version, ifNoneMatch, model, response, "public/integrity-summary", dto -> {});
+    }
+
+    private Object renderPage(
+            String code,
+            Integer version,
+            String ifNoneMatch,
+            Model model,
+            HttpServletResponse response,
+            String viewName,
+            Consumer<PublicPassportDto> modelCustomizer) {
         try {
             PublicPassportEnvelope envelope = passports.read(code, version);
             if (envelope.etag().equals(ifNoneMatch)) return notModified(envelope);
             headers(response, envelope);
+            PublicPassportDto dto = PublicPassportDto.from(envelope.snapshot());
             model.addAttribute("publicNav", "passport");
-            model.addAttribute("passport", PublicPassportDto.from(envelope.snapshot()));
+            model.addAttribute("passport", dto);
             model.addAttribute("historical", envelope.historical());
-            return "public/integrity-summary";
+            modelCustomizer.accept(dto);
+            return viewName;
         } catch (ResourceNotFoundException exception) {
             response.setStatus(404);
             model.addAttribute("publicNav", "passport");

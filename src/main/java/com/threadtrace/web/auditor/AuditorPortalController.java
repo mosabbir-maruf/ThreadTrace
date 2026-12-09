@@ -82,8 +82,8 @@ public class AuditorPortalController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             Model model) {
-        int safePage = Math.max(0, page);
-        int safeSize = Math.max(1, Math.min(100, size));
+        int safePage = PageResult.clampPage(page);
+        int safeSize = PageResult.clampSize(size, 100);
         String normalizedType = type != null && !type.isBlank() ? type.trim() : null;
         String normalizedSeverity = severity != null && !severity.isBlank() ? severity.trim() : null;
         PageResult<QualityFinding> result = quality.findings(
@@ -91,7 +91,7 @@ public class AuditorPortalController {
         model.addAttribute("findings", result);
         model.addAttribute("selectedType", normalizedType == null ? "" : normalizedType);
         model.addAttribute("selectedSeverity", normalizedSeverity == null ? "" : normalizedSeverity);
-        model.addAttribute("totalPages", Math.max(1, (int) Math.ceil((double) result.totalElements() / safeSize)));
+        model.addAttribute("totalPages", PageResult.totalPages(result.totalElements(), safeSize));
         model.addAttribute("navSection", "findings");
         return "portal/auditor-findings";
     }
@@ -102,13 +102,13 @@ public class AuditorPortalController {
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(required = false) Boolean swept,
             Model model) {
-        int safePage = Math.max(0, page);
-        int safeSize = Math.max(1, Math.min(100, size));
+        int safePage = PageResult.clampPage(page);
+        int safeSize = PageResult.clampSize(size, 100);
         EvidenceDashboardView dashboard = portal.evidenceDashboard(safePage, safeSize);
         model.addAttribute("dashboard", dashboard);
         model.addAttribute("alerts", quality.alerts(BrandScope.allBrandsAuditor(), 0, 20));
         model.addAttribute("swept", Boolean.TRUE.equals(swept));
-        model.addAttribute("totalPages", Math.max(1, (int) Math.ceil((double) dashboard.certificates().totalElements() / safeSize)));
+        model.addAttribute("totalPages", PageResult.totalPages(dashboard.certificates().totalElements(), safeSize));
         model.addAttribute("navSection", "evidence");
         return "portal/auditor-evidence";
     }

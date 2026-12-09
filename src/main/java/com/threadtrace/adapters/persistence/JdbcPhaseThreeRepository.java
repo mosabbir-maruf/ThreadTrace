@@ -19,7 +19,6 @@ import java.util.Optional;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
-import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.ObjectMapper;
 
 @Repository
@@ -91,13 +90,15 @@ public class JdbcPhaseThreeRepository implements PhaseThreeRepository {
 
     @Override
     public List<ClaimLedgerRow> claims(Collection<UUID> lotIds) {
-        List<ClaimLedgerRow> rows = new ArrayList<>();
-        lotIds.forEach(id -> rows.addAll(jdbc.query(
+        if (lotIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.query(
                 """
                 select distinct on (lot_id,claim_type_code,provenance_lot_id,certificate_id)
                        lot_id,claim_type_code,provenance_lot_id,certificate_id,quantity,
                        unit_code,valid_until,calculation_version,eligible
-                from app.lot_claim_ledger where lot_id=?
+                from app.lot_claim_ledger where lot_id=any(?)
                 order by lot_id,claim_type_code,provenance_lot_id,certificate_id,
                          calculation_version desc
                 """,
@@ -105,8 +106,7 @@ public class JdbcPhaseThreeRepository implements PhaseThreeRepository {
                         rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class),
                         rs.getObject(4, UUID.class), rs.getBigDecimal(5), rs.getString(6),
                         rs.getObject(7, LocalDate.class), rs.getLong(8), rs.getBoolean(9)),
-                id)));
-        return rows;
+                JdbcSupport.uuidArray(lotIds));
     }
 
     @Override
@@ -145,19 +145,20 @@ public class JdbcPhaseThreeRepository implements PhaseThreeRepository {
 
     @Override
     public List<ImpactRow> impacts(Collection<UUID> lotIds) {
-        List<ImpactRow> rows = new ArrayList<>();
-        lotIds.forEach(id -> rows.addAll(jdbc.query(
+        if (lotIds.isEmpty()) {
+            return List.of();
+        }
+        return jdbc.query(
                 """
                 select distinct on (lot_id,impact_type_code,provenance_event_id)
                        lot_id,impact_type_code,provenance_event_id,amount,unit_code,calculation_version
-                from app.lot_impact_ledger where lot_id=?
+                from app.lot_impact_ledger where lot_id=any(?)
                 order by lot_id,impact_type_code,provenance_event_id,calculation_version desc
                 """,
                 (rs, row) -> new ImpactRow(
                         rs.getObject(1, UUID.class), rs.getString(2), rs.getObject(3, UUID.class),
                         rs.getBigDecimal(4), rs.getString(5), rs.getLong(6)),
-                id)));
-        return rows;
+                JdbcSupport.uuidArray(lotIds));
     }
 
     @Override
@@ -364,20 +365,14 @@ public class JdbcPhaseThreeRepository implements PhaseThreeRepository {
                 map(rs.getString("details")),rs.getTimestamp("detected_at").toInstant());
     }
     private CertificateView certificate(ResultSet rs,int row)throws java.sql.SQLException {
-        return new CertificateView(rs.getObject("id",UUID.class),rs.getObject("brand_id",UUID.class),
-                rs.getString("certificate_type_code"),rs.getString("issuer"),rs.getString("certificate_number"),
-                rs.getObject("valid_from",LocalDate.class),rs.getObject("valid_to",LocalDate.class),
-                rs.getString("document_key"),rs.getString("document_sha256"),rs.getString("status"),
-                rs.getObject("party_id",UUID.class),rs.getObject("lot_id",UUID.class));
+        return JdbcSupport.mapCertificate(rs);
     }
     private List<UUID> uuidList(Array a)throws java.sql.SQLException {
-        Object[] values=(Object[])a.getArray(); List<UUID> out=new ArrayList<>();
-        for(Object v:values) out.add(v instanceof UUID u?u:UUID.fromString(v.toString())); return out;
+        return JdbcSupport.uuidList(a);
     }
     private List<Long> longList(Array a)throws java.sql.SQLException {
-        Object[] values=(Object[])a.getArray(); List<Long> out=new ArrayList<>();
-        for(Object v:values) out.add(((Number)v).longValue()); return out;
+        return JdbcSupport.longList(a);
     }
-    private String json(Object value){try{return mapper.writeValueAsString(value);}catch(Exception e){throw new IllegalArgumentException(e);}}
-    private Map<String,Object> map(String value){try{return mapper.readValue(value,new TypeReference<>(){});}catch(Exception e){throw new IllegalStateException(e);}}
+    private String json(Object value){return JdbcSupport.toJson(mapper, value);}
+    private Map<String,Object> map(String value){return JdbcSupport.readMap(mapper, value);}
 }

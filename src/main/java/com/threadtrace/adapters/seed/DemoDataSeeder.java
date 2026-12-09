@@ -7,6 +7,7 @@ import com.threadtrace.application.lot.LotModels.LotLink;
 import com.threadtrace.application.lot.LotModels.RecordEventCommand;
 import com.threadtrace.application.passport.PassportApplicationService;
 import com.threadtrace.application.passport.PassportModels.GeneratePassportCommand;
+import com.threadtrace.application.passport.PublicPassportCacheStore;
 import com.threadtrace.application.phase3.CertificateExpiryService;
 import com.threadtrace.application.phase3.PhaseThreeModels.ClaimLedgerRow;
 import com.threadtrace.application.phase3.PhaseThreeRepository;
@@ -50,6 +51,7 @@ public class DemoDataSeeder implements ApplicationRunner {
     private final PassportApplicationService passports;
     private final CertificateExpiryService expiry;
     private final DocumentStoragePort storage;
+    private final PublicPassportCacheStore cacheStore;
 
     public DemoDataSeeder(
             JdbcTemplate jdbc,
@@ -58,7 +60,8 @@ public class DemoDataSeeder implements ApplicationRunner {
             PhaseThreeRepository phaseThree,
             PassportApplicationService passports,
             CertificateExpiryService expiry,
-            DocumentStoragePort storage) {
+            DocumentStoragePort storage,
+            PublicPassportCacheStore cacheStore) {
         this.jdbc = jdbc;
         this.passwordEncoder = passwordEncoder;
         this.lotEvents = lotEvents;
@@ -66,6 +69,7 @@ public class DemoDataSeeder implements ApplicationRunner {
         this.passports = passports;
         this.expiry = expiry;
         this.storage = storage;
+        this.cacheStore = cacheStore;
     }
 
     @Override
@@ -75,9 +79,12 @@ public class DemoDataSeeder implements ApplicationRunner {
                 Integer.class,
                 DEMO_PASSPORT_CODE);
         if (existing != null && existing > 0) {
-            // Ensure Redis public cache is warm even after a Redis flush/restart.
-            passports.refresh(DEMO_PASSPORT_CODE);
-            LOGGER.info("Demo data already present; refreshed public cache for {}", DEMO_PASSPORT_CODE);
+            if (cacheStore.get("passport:public:" + DEMO_PASSPORT_CODE + ":current").isEmpty()) {
+                passports.refresh(DEMO_PASSPORT_CODE);
+                LOGGER.info("Demo data already present; warmed empty Redis cache for {}", DEMO_PASSPORT_CODE);
+            } else {
+                LOGGER.info("Demo data and Redis cache already present for {}", DEMO_PASSPORT_CODE);
+            }
             return;
         }
 

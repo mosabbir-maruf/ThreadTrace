@@ -11,7 +11,6 @@ import com.threadtrace.application.security.BrandScopeResolver;
 import com.threadtrace.application.shared.PageResult;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 import java.util.UUID;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
@@ -49,14 +48,14 @@ public class FactoryImportPortalController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             Model model) {
-        int safePage = Math.max(0, page);
-        int safeSize = Math.max(1, Math.min(100, size));
+        int safePage = PageResult.clampPage(page);
+        int safeSize = PageResult.clampSize(size, 100);
         BrandScope scope = scopes.resolvePortal(authentication, brandId != null ? brandId : headerBrandId);
         PageResult<ImportJobView> jobs = imports.list(scope, safePage, safeSize);
         model.addAttribute("jobs", jobs);
         model.addAttribute("activeBrandId", scope.brandId().orElse(null));
         model.addAttribute("accessibleBrands", scopes.accessibleBrands(authentication));
-        model.addAttribute("totalPages", Math.max(1, (int) Math.ceil((double) jobs.totalElements() / safeSize)));
+        model.addAttribute("totalPages", PageResult.totalPages(jobs.totalElements(), safeSize));
         model.addAttribute("navSection", "imports");
         return "portal/factory-imports";
     }
@@ -79,11 +78,10 @@ public class FactoryImportPortalController {
         if (resolvedBrand == null) {
             throw new BusinessRuleViolationException("brandId is required for bulk imports");
         }
-        UUID actorId = UUID.nameUUIDFromBytes(authentication.getName().getBytes(StandardCharsets.UTF_8));
         ImportJobView job = imports.submit(
                 scope,
                 resolvedBrand,
-                actorId,
+                BrandScopeResolver.actorId(authentication),
                 authentication.getName(),
                 sourceType,
                 file.getInputStream(),
@@ -102,13 +100,13 @@ public class FactoryImportPortalController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "50") int size,
             Model model) {
-        int safePage = Math.max(0, page);
-        int safeSize = Math.max(1, Math.min(200, size));
+        int safePage = PageResult.clampPage(page);
+        int safeSize = PageResult.clampSize(size, 200);
         BrandScope scope = scopes.resolvePortal(authentication, brandId != null ? brandId : headerBrandId);
         ImportJobDetail detail = imports.detail(scope, jobId, safePage, safeSize);
         model.addAttribute("detail", detail);
         model.addAttribute("activeBrandId", scope.brandId().orElse(null));
-        model.addAttribute("totalPages", Math.max(1, (int) Math.ceil((double) detail.rejections().totalElements() / safeSize)));
+        model.addAttribute("totalPages", PageResult.totalPages(detail.rejections().totalElements(), safeSize));
         model.addAttribute("navSection", "imports");
         return "portal/factory-import-detail";
     }
