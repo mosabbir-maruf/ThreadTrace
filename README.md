@@ -27,6 +27,50 @@
 
 ThreadTrace is an apparel supply-chain traceability and Digital Product Passport platform built on PostgreSQL DAG lineage (`app.lot_edges`), immutable SHA-256 event hash chains (`app.lot_event_chain`), proportional mass-balance claim conservation, and Spring Batch 6 factory imports. It publishes versioned consumer passports backed by Redis and Caffeine so public QR pages stay sub-40 KB and 100% available even when PostgreSQL is offline, while isolating confidential supplier commercial data at compile and test time via unrelated audience DTOs and 14 ArchUnit fitness rules.
 
+## Architecture
+
+```mermaid
+flowchart LR
+    Consumer["Consumer / QR Scan"] -->|"/p/** (permitAll, stateless)"| WebPublic["PublicPassportController"]
+    Operator["Brand / Factory / Auditor"] -->|"/brand, /factory, /auditor (Session)"| WebPortal["Operational Portals"]
+    ApiClient["API Client / k6"] -->|"/api/v1/** (HTTP Basic)"| WebApi["REST Controllers"]
+
+    subgraph Stack["Docker Compose Default Stack (3 Containers) + Optional Profile"]
+        direction TB
+        subgraph App["app (Spring Boot 4.0.10, mem_limit: 1g)"]
+            WebPublic --> CacheProxy["CachingPassportProxy (Caffeine L1 + Clock Filter)"]
+            WebPortal --> AppCore["Application Services + PassportBuilder + Spring Batch 6"]
+            WebApi --> AppCore
+            AppCore --> Domain["Domain Core (Lineage, Mass-Balance, Hash Chain)"]
+        end
+        CacheProxy <-->|"L2 Write-Through & MULTI/EXEC"| Redis[("redis 7.4 (mem_limit: 256m)")]
+        AppCore <-->|"JDBC + Flyway V001..V040"| Postgres[("postgres 17 (mem_limit: 1g)")]
+        AppCore -.->|"Optional profile: minio"| Minio[("minio S3 (mem_limit: 256m)")]
+    end
+```
+
+### Package Boundaries & Architectural Guardrails (`com.threadtrace`)
+- `domain` — Framework-independent domain primitives, conservation rules, allocation logic, and policy contracts.
+- `application` — Use cases, ports, `PassportBuilder` / `PassportSectionContributor`, and event-driven refresh listeners.
+- `adapters` — PostgreSQL JDBC repositories & Flyway migrations, Redis + Caffeine cache store, Local/MinIO document storage, 3-chain security, and CSV/XLSX import adapters.
+- `web` — Unrelated public, brand, factory, and auditor DTOs & controllers, plus operational Thymeleaf views.
+- `batch` — Spring Batch 6 chunk-oriented bulk import jobs (`JobOperator` / `ChunkOrientedStepBuilder`).
+- **14 ArchUnit rules** (`ArchitectureTest`) enforce compile/test boundaries: public web packages cannot touch `@Confidential` types, entities, repositories, brand/auditor/factory web packages, or `@Transactional`.
+
+### Design Patterns Mapped to Requirements
+
+| Pattern | Implementation | Satisfies | Reference |
+|---|---|---|---|
+| **Builder + SPI Extension** | `PassportBuilder`, `PassportSectionContributor`, `StrictPassportValidationPolicy` | FR7, QA2, QA5 | [`docs/patterns.md`](docs/patterns.md) |
+| **Protection Proxy + Unrelated DTOs** | `AudienceProtectionProxy`, separate `PublicPassportDto` / `BrandPassportDto` / `AuditorPassportDto` | FR8, QA3 | [`ADR-004`](docs/adr/ADR-004-audience-isolation-and-brand-scoping.md) |
+| **Multi-Tier Cache Proxy** | `CachingPassportProxy` (Caffeine L1 + Redis L2 `MULTI/EXEC`) + read-time `Clock` expiry filter | FR5, QA4 | [`ADR-002`](docs/adr/ADR-002-db-down-public-passport-caching.md) |
+| **Adapter + Batch Chunk Pipeline** | `ImportSourceAdapter` (`CuttingCsvAdapter`, `PackingListExcelAdapter`) -> `UnifiedImportRow` | FR9 | [`docs/patterns.md`](docs/patterns.md) |
+| **Strategy / Rule Engine** | `TransformationRuleService` backed by `app.config_*` DB catalogs | FR3, QA2, QA5 | [`ADR-003`](docs/adr/ADR-003-configuration-driven-domain-catalogs.md) |
+| **Immutable Hash-Chained Ledger** | `app.lot_event_chain` append-only SHA-256 canonical chaining + DB immutability triggers | FR2, QA2 | [`docs/architecture.md`](docs/architecture.md) |
+| **Domain Event Observer** | `CertificateExpiredEvent` -> `PassportRefreshListener` (versioned immutable `v+1` rebuild) | FR5, FR7 | [`docs/patterns.md`](docs/patterns.md) |
+
+---
+
 ## Quality Attributes & Benchmark Scorecard
 
 All measurements below are verbatim results captured from [`docs/evidence-report.md`](docs/evidence-report.md) against the 3-container Docker Compose stack.
@@ -97,50 +141,6 @@ All seeded accounts use the password **`threadtrace-demo`**.
 | Factory Bulk CSV/XLSX Import | http://localhost:8080/factory/imports | `factory_a` / `threadtrace-demo` |
 | Swagger UI & OpenAPI Spec | http://localhost:8080/swagger-ui.html & http://localhost:8080/v3/api-docs | OpenAPI 3 docs (`apiSecurity` Basic auth for endpoints) |
 | Actuator Health / Metrics / Prometheus | http://localhost:8080/actuator/health, http://localhost:8080/actuator/metrics, http://localhost:8080/actuator/prometheus | Public probes & scrape endpoint |
-
----
-
-## Architecture
-
-```mermaid
-flowchart LR
-    Consumer["Consumer / QR Scan"] -->|"/p/** (permitAll, stateless)"| WebPublic["PublicPassportController"]
-    Operator["Brand / Factory / Auditor"] -->|"/brand, /factory, /auditor (Session)"| WebPortal["Operational Portals"]
-    ApiClient["API Client / k6"] -->|"/api/v1/** (HTTP Basic)"| WebApi["REST Controllers"]
-
-    subgraph Stack["Docker Compose Default Stack (3 Containers) + Optional Profile"]
-        direction TB
-        subgraph App["app (Spring Boot 4.0.10, mem_limit: 1g)"]
-            WebPublic --> CacheProxy["CachingPassportProxy (Caffeine L1 + Clock Filter)"]
-            WebPortal --> AppCore["Application Services + PassportBuilder + Spring Batch 6"]
-            WebApi --> AppCore
-            AppCore --> Domain["Domain Core (Lineage, Mass-Balance, Hash Chain)"]
-        end
-        CacheProxy <-->|"L2 Write-Through & MULTI/EXEC"| Redis[("redis 7.4 (mem_limit: 256m)")]
-        AppCore <-->|"JDBC + Flyway V001..V040"| Postgres[("postgres 17 (mem_limit: 1g)")]
-        AppCore -.->|"Optional profile: minio"| Minio[("minio S3 (mem_limit: 256m)")]
-    end
-```
-
-### Package Boundaries & Architectural Guardrails (`com.threadtrace`)
-- `domain` — Framework-independent domain primitives, conservation rules, allocation logic, and policy contracts.
-- `application` — Use cases, ports, `PassportBuilder` / `PassportSectionContributor`, and event-driven refresh listeners.
-- `adapters` — PostgreSQL JDBC repositories & Flyway migrations, Redis + Caffeine cache store, Local/MinIO document storage, 3-chain security, and CSV/XLSX import adapters.
-- `web` — Unrelated public, brand, factory, and auditor DTOs & controllers, plus operational Thymeleaf views.
-- `batch` — Spring Batch 6 chunk-oriented bulk import jobs (`JobOperator` / `ChunkOrientedStepBuilder`).
-- **14 ArchUnit rules** (`ArchitectureTest`) enforce compile/test boundaries: public web packages cannot touch `@Confidential` types, entities, repositories, brand/auditor/factory web packages, or `@Transactional`.
-
-### Design Patterns Mapped to Requirements
-
-| Pattern | Implementation | Satisfies | Reference |
-|---|---|---|---|
-| **Builder + SPI Extension** | `PassportBuilder`, `PassportSectionContributor`, `StrictPassportValidationPolicy` | FR7, QA2, QA5 | [`docs/patterns.md`](docs/patterns.md) |
-| **Protection Proxy + Unrelated DTOs** | `AudienceProtectionProxy`, separate `PublicPassportDto` / `BrandPassportDto` / `AuditorPassportDto` | FR8, QA3 | [`ADR-004`](docs/adr/ADR-004-audience-isolation-and-brand-scoping.md) |
-| **Multi-Tier Cache Proxy** | `CachingPassportProxy` (Caffeine L1 + Redis L2 `MULTI/EXEC`) + read-time `Clock` expiry filter | FR5, QA4 | [`ADR-002`](docs/adr/ADR-002-db-down-public-passport-caching.md) |
-| **Adapter + Batch Chunk Pipeline** | `ImportSourceAdapter` (`CuttingCsvAdapter`, `PackingListExcelAdapter`) -> `UnifiedImportRow` | FR9 | [`docs/patterns.md`](docs/patterns.md) |
-| **Strategy / Rule Engine** | `TransformationRuleService` backed by `app.config_*` DB catalogs | FR3, QA2, QA5 | [`ADR-003`](docs/adr/ADR-003-configuration-driven-domain-catalogs.md) |
-| **Immutable Hash-Chained Ledger** | `app.lot_event_chain` append-only SHA-256 canonical chaining + DB immutability triggers | FR2, QA2 | [`docs/architecture.md`](docs/architecture.md) |
-| **Domain Event Observer** | `CertificateExpiredEvent` -> `PassportRefreshListener` (versioned immutable `v+1` rebuild) | FR5, FR7 | [`docs/patterns.md`](docs/patterns.md) |
 
 ---
 
