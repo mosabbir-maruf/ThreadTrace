@@ -218,6 +218,6 @@ Released under the [MIT License](LICENSE).
 
 <br />
 
-<sub>© 2026 <a href="https://github.com/mosabbir-maruf">Mosabbir Maruf</a> · <a href="https://github.com/mosabbir-maruf/ThreadTrace">ThreadTrace</a></sub>
+<sub><a href="https://github.com/mosabbir-maruf">Mosabbir Maruf</a> · <a href="https://github.com/mosabbir-maruf/ThreadTrace">ThreadTrace</a> · <a href="LICENSE">MIT License</a></sub>
 
 </div>

@@ -87,7 +87,7 @@
   <th:block th:replace="${content}"/>
 </main>
 <footer class="foot" style="max-width:var(--max);margin:0 auto 2.5rem;padding-inline:2rem">
-  <span class="foot-copy">&copy; 2026 <a href="https://github.com/mosabbir-maruf" target="_blank" rel="noopener noreferrer">Mosabbir Maruf</a> &middot; <a href="https://github.com/mosabbir-maruf/ThreadTrace" target="_blank" rel="noopener noreferrer">ThreadTrace</a> &middot; <a th:href="@{/evidence}">Evidence</a> &middot; <a th:href="@{/docs}">Docs</a></span>
+  <span class="foot-copy">&copy; <th:block th:text="${#dates.year(#dates.createNow())}">2026</th:block> <a href="https://github.com/mosabbir-maruf" target="_blank" rel="noopener noreferrer">Mosabbir Maruf</a> &middot; <a href="https://github.com/mosabbir-maruf/ThreadTrace" target="_blank" rel="noopener noreferrer">ThreadTrace</a> &middot; <a th:href="@{/evidence}">Evidence</a> &middot; <a th:href="@{/docs}">Docs</a></span>
 </footer>
 <script>
 (() => {
