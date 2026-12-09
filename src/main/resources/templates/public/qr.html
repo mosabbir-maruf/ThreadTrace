@@ -1,0 +1,8 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/public :: shell(~{::main}, 'QR code')}">
+<main id="content" class="message-page">
+  <h1>Passport QR code</h1>
+  <img th:src="${qrUrl}" alt="QR code for this passport">
+</main>
+</html>

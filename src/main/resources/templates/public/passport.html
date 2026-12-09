@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/public :: shell(~{::main}, ${passport.styleCode() + ' · Product passport'})}">
+<main id="content">
+  <header class="passport-hero">
+    <div>
+      <p class="eyebrow">Style &amp; shipment</p>
+      <h1 th:text="${passport.styleCode()}">Essential overshirt</h1>
+      <p class="code">Passport <strong th:text="${passport.passportCode()}">TT-001</strong>
+        · Shipment <span th:text="${passport.shipmentId()}">id</span></p>
+    </div>
+    <div class="hero-meta">
+      <th:block th:replace="~{fragments/verification-badge :: badge(${passport.integrity().verified()})}"/>
+      <form method="get" th:action="@{/p/{code}(code=${passport.passportCode()})}">
+        <label for="version">Passport version</label>
+        <select id="version" name="v" onchange="this.form.submit()">
+          <option th:each="item : ${passport.availableVersions()}" th:value="${item}"
+                  th:selected="${item == passport.version()}"
+                  th:text="${(!historical && item == passport.availableVersions().size()) ? 'Version ' + item + ' · current' : 'Version ' + item + ' · archived / as-published'}">
+            Version 1
+          </option>
+        </select>
+        <noscript><button type="submit">View version</button></noscript>
+      </form>
+    </div>
+  </header>
+
+  <aside class="archive-note" th:if="${historical}">
+    You are viewing an archived, as-published version. Time-sensitive claims are still filtered against today.
+    <a th:href="@{/p/{code}(code=${passport.passportCode()})}">View current version</a>.
+  </aside>
+
+  <section aria-labelledby="materials-title">
+    <p class="section-number">01</p>
+    <h2 id="materials-title">Fibre composition</h2>
+    <div class="composition">
+      <div th:each="fibre : ${passport.fibreComposition()}">
+        <span th:text="${fibre.key}">Cotton</span>
+        <strong th:text="${fibre.value + '%'}">100%</strong>
+      </div>
+    </div>
+    <details open>
+      <summary>Verified claims</summary>
+      <p class="neutral">Only claims supported by current certificates, balances and traceable source evidence are displayed.</p>
+      <p th:if="${passport.verifiedClaims().isEmpty()}">No currently supported claims.</p>
+      <article class="claim" th:each="claim : ${passport.verifiedClaims()}">
+        <strong th:text="${claim.label()}">Verified recycled content</strong>
+        <span th:text="${claim.percentage() + '%'}">80%</span>
+        <small th:text="${claim.certificateType() + ' · ' + claim.certificateNumber()}">GRS · 123</small>
+        <small>Valid until <time th:text="${#temporals.format(claim.validUntil(), 'yyyy-MM-dd')}">2027-01-01</time></small>
+      </article>
+    </details>
+  </section>
+
+  <section aria-labelledby="journey-title">
+    <p class="section-number">02</p>
+    <h2 id="journey-title">Supply-chain journey</h2>
+    <p class="neutral">Public stages show country and month only.</p>
+    <ol class="journey">
+      <th:block th:each="item : ${passport.journey()}">
+        <th:block th:replace="~{fragments/journey-stage :: stage(${item})}"/>
+      </th:block>
+    </ol>
+  </section>
+
+  <section aria-labelledby="footprint-title">
+    <p class="section-number">03</p>
+    <h2 id="footprint-title">Footprint per piece</h2>
+    <div class="metrics">
+      <div><strong th:text="${passport.footprintPerPiece().co2eKg()}">0</strong><span>kg CO₂e</span></div>
+      <div><strong th:text="${passport.footprintPerPiece().waterLitres()}">0</strong><span>litres water</span></div>
+      <div><strong th:text="${passport.footprintPerPiece().energyMegajoules()}">0</strong><span>MJ energy</span></div>
+    </div>
+  </section>
+
+  <div class="guidance-grid">
+    <section aria-labelledby="care-title">
+      <p class="section-number">04</p><h2 id="care-title">Care &amp; repair</h2>
+      <ul><li th:each="item : ${passport.careAndRepair()}" th:text="${item}">Repair early.</li></ul>
+    </section>
+    <section aria-labelledby="end-title">
+      <p class="section-number">05</p><h2 id="end-title">End of life</h2>
+      <ul><li th:each="item : ${passport.endOfLife()}" th:text="${item}">Reuse first.</li></ul>
+    </section>
+  </div>
+
+  <section aria-labelledby="extensions-title" th:if="${!passport.extensions().isEmpty()}">
+    <p class="section-number">06</p>
+    <h2 id="extensions-title">Additional attributes</h2>
+    <div class="composition">
+      <div th:each="ext : ${passport.extensions()}">
+        <span th:text="${ext.key}">Attribute</span>
+        <strong th:text="${ext.value}">Value</strong>
+      </div>
+    </div>
+  </section>
+
+  <section class="passport-links" aria-label="Passport resources">
+    <a th:href="@{'/p/' + ${passport.passportCode()} + '.json'(v=${passport.version()})}">Download JSON</a>
+    <a th:href="@{'/p/' + ${passport.passportCode()} + '/qr.svg'(v=${passport.version()})}">View QR SVG</a>
+    <a th:href="@{'/p/' + ${passport.passportCode()} + '/integrity'(v=${passport.version()})}">Integrity summary</a>
+  </section>
+</main>
+</html>

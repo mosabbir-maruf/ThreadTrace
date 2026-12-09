@@ -1,0 +1,7 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<span th:fragment="badge(verified)" class="badge" th:classappend="${verified} ? ' verified' : ' unverified'">
+  <span aria-hidden="true">●</span>
+  <span th:text="${verified} ? 'Integrity verified' : 'Verification unavailable'">Integrity verified</span>
+</span>
+</html>

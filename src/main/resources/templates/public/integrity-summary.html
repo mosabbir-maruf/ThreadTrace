@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layouts/public :: shell(~{::main}, 'Integrity · ' + ${passport.styleCode()})}">
+<main id="content" class="message-page">
+  <p class="eyebrow">Verification summary</p>
+  <h1>Passport integrity</h1>
+  <th:block th:replace="~{fragments/verification-badge :: badge(${passport.integrity().verified()})}"/>
+  <dl class="integrity-list">
+    <div><dt>Passport</dt><dd th:text="${passport.passportCode()}">code</dd></div>
+    <div><dt>Version</dt><dd th:text="${passport.version()}">1</dd></div>
+    <div><dt>Generated</dt><dd th:text="${passport.generatedAt()}">date</dd></div>
+    <div><dt>Upstream root hash</dt><dd class="hash" th:text="${passport.integrity().upstreamRootHash()}">hash</dd></div>
+    <div><dt>Snapshot SHA-256</dt><dd class="hash" th:text="${passport.integrity().snapshotSha256()}">hash</dd></div>
+  </dl>
+  <a class="back-link" th:href="@{'/p/' + ${passport.passportCode()}(v=${passport.version()})}">Back to passport</a>
+</main>
+</html>
