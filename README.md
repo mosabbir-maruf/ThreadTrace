@@ -207,3 +207,17 @@ docker compose --profile minio down -v
 ## Out of Scope
 
 ThreadTrace intentionally omits blockchain/distributed-ledger consensus and external CDN assets on public passports. The default runtime is strictly bounded to the 3-container Compose stack (`app`, `postgres`, `redis`, plus the optional `minio` storage profile) with no second application worker or reverse proxy.
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
+
+<div align="center">
+
+<br />
+
+<sub>© 2026 <a href="https://github.com/mosabbir-maruf">Mosabbir Maruf</a> · <a href="https://github.com/mosabbir-maruf/ThreadTrace">ThreadTrace</a></sub>
+
+</div>
