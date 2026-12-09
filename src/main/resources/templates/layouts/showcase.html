@@ -11,22 +11,262 @@
 <a class="skip-link" href="#content">Skip to content</a>
 <header class="topbar">
   <div class="topbar-left">
+    <button th:if="${publicNav == 'docs' or publicNav == 'evidence'}" class="hamburger" id="hamburger-docs" aria-label="Open navigation">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
     <a class="wordmark" th:href="@{/}">
       <span>threadtrace</span>
       <span class="wordmark-sep">/</span>
-      <span class="wordmark-sub" th:text="${sub}">hub</span>
+      <span class="wordmark-sub" th:text="${sub}">control-plane</span>
     </a>
-    <span class="topbar-status"><span class="dot" aria-hidden="true"></span><span>all systems nominal</span></span>
+    <span class="topbar-status"><span class="dot" aria-hidden="true"></span><span>operational</span></span>
   </div>
   <nav class="topbar-right" aria-label="Primary navigation">
-    <a class="nav-link" th:classappend="${publicNav == 'hub'} ? ' active' : ''" th:href="@{/}">hub</a>
+    <span class="clock" id="clock" th:text="${renderedAt}">--:--:-- UTC</span>
+    <a class="nav-link hide-mobile" th:classappend="${publicNav == 'hub'} ? ' active' : ''" th:href="@{/}">dashboard</a>
     <a class="nav-link" th:href="@{/p/PP-DEMO-001}">passport</a>
     <a class="nav-link" th:classappend="${publicNav == 'evidence'} ? ' active' : ''" th:href="@{/evidence}">evidence</a>
     <a class="nav-link" th:classappend="${publicNav == 'docs'} ? ' active' : ''" th:href="@{/docs}">docs</a>
-    <a class="nav-link" th:href="@{/brand/lots}">portal</a>
-    <span class="clock" th:text="${renderedAt}">2026-12-09 UTC</span>
+    <a class="nav-link hide-mobile" th:href="@{/brand/lots}">portal</a>
+    <button id="theme-btn" class="nav-link" type="button" style="background:none;border:none;cursor:pointer;padding:0;display:inline-flex;align-items:center" aria-label="Toggle theme">
+      <svg class="theme-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      <svg class="theme-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
   </nav>
 </header>
+
+<div class="mobile-overlay" id="mobile-overlay-docs"></div>
+<div class="mobile-nav" id="mobile-nav-docs">
+  <button class="mobile-nav-close" id="mobile-nav-close-docs" aria-label="Close navigation">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+  <div class="mobile-nav-label">Sections</div>
+  <div id="mobile-sections-list" style="display:flex;flex-direction:column;gap:0.2rem"></div>
+  <div class="mobile-nav-divider"></div>
+  <div class="mobile-nav-label">Navigation</div>
+  <a th:href="@{/}">dashboard</a>
+  <a th:href="@{/p/PP-DEMO-001}">passport</a>
+  <a th:href="@{/evidence}">evidence</a>
+  <a th:href="@{/docs}">docs</a>
+  <a th:href="@{/brand/lots}">portal</a>
+</div>
+
 <th:block th:replace="${content}"/>
+
+<script>
+(() => {
+  // 1. Live UTC Clock & Uptime Counter
+  const p = v => String(v).padStart(2, '0');
+  const clockEl = document.getElementById('clock');
+  const uptimeEl = document.getElementById('uptime');
+  const baseSec = uptimeEl ? (parseInt(uptimeEl.getAttribute('data-start-seconds'), 10) || 0) : 0;
+  const start = Date.now();
+  function tick() {
+    const n = new Date();
+    if (clockEl) clockEl.textContent = p(n.getUTCHours()) + ':' + p(n.getUTCMinutes()) + ':' + p(n.getUTCSeconds()) + ' UTC';
+    if (uptimeEl) {
+      const s = baseSec + Math.floor((Date.now() - start) / 1000);
+      uptimeEl.textContent = p(Math.floor(s / 3600)) + 'h ' + p(Math.floor((s % 3600) / 60)) + 'm ' + p(s % 60) + 's';
+    }
+  }
+  tick();
+  setInterval(tick, 1000);
+
+  // 2. Theme Toggle (Light / Dark persisted)
+  const themeBtn = document.getElementById('theme-btn');
+  if (themeBtn) {
+    const key = 'threadtrace-theme';
+    const setTheme = dark => {
+      document.documentElement.classList.toggle('dark', dark);
+      const sun = themeBtn.querySelector('.theme-sun');
+      const moon = themeBtn.querySelector('.theme-moon');
+      if (sun) sun.style.display = dark ? '' : 'none';
+      if (moon) moon.style.display = dark ? 'none' : '';
+      try { localStorage.setItem(key, dark ? 'dark' : 'light'); } catch (_) {}
+    };
+    try { if (localStorage.getItem(key) === 'dark') setTheme(true); } catch (_) {}
+    themeBtn.addEventListener('click', () => setTheme(!document.documentElement.classList.contains('dark')));
+  }
+
+  // 3. Copy buttons for pre blocks
+  document.querySelectorAll('.section pre').forEach(pre => {
+    const btn = document.createElement('button');
+    btn.className = 'copy-btn';
+    btn.title = 'Copy code';
+    btn.type = 'button';
+    btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
+    btn.style.position = 'absolute';
+    btn.style.top = '8px';
+    btn.style.right = '8px';
+    btn.style.zIndex = '10';
+    btn.addEventListener('click', () => {
+      const code = pre.querySelector('code');
+      const text = (code ? code.innerText : pre.innerText).trim();
+      navigator.clipboard.writeText(text).then(() => {
+        btn.classList.add('ok');
+        btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>';
+        setTimeout(() => {
+          btn.classList.remove('ok');
+          btn.innerHTML = '<svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 01-2-2V4a2 2 0 012-2h9a2 2 0 012 2v1"/></svg>';
+        }, 1600);
+      });
+    });
+    pre.appendChild(btn);
+  });
+
+  // 4. Mirror left sidebar sections into mobile drawer
+  const sidebarNav = document.querySelector('.doc-sidebar nav');
+  const mobileList = document.getElementById('mobile-sections-list');
+  if (sidebarNav && mobileList) {
+    sidebarNav.querySelectorAll('a').forEach(a => mobileList.appendChild(a.cloneNode(true)));
+  }
+
+  // 5. Mobile drawer open/close
+  const hamburger = document.getElementById('hamburger-docs');
+  const mobileNav = document.getElementById('mobile-nav-docs');
+  const mobileOverlay = document.getElementById('mobile-overlay-docs');
+  const mobileClose = document.getElementById('mobile-nav-close-docs');
+  if (hamburger && mobileNav && mobileOverlay) {
+    const open = () => { mobileNav.classList.add('open'); mobileOverlay.classList.add('open'); document.body.style.overflow = 'hidden'; };
+    const close = () => { mobileNav.classList.remove('open'); mobileOverlay.classList.remove('open'); document.body.style.overflow = ''; };
+    hamburger.addEventListener('click', open);
+    if (mobileClose) mobileClose.addEventListener('click', close);
+    mobileOverlay.addEventListener('click', close);
+    mobileNav.querySelectorAll('a').forEach(a => a.addEventListener('click', close));
+  }
+
+  // 6. Scroll-spy + dynamic right TOC + immediate hash/click highlight
+  const toc = document.getElementById('toc');
+  const sections = document.querySelectorAll('.section');
+  if (toc && sections.length) {
+    let currentSectionId = '';
+    let lockedId = '';
+    let lockUntil = 0;
+
+    const activate = (sectionId, headingId) => {
+      const sec = document.getElementById(sectionId);
+      if (!sec) return;
+      if (!headingId) {
+        const firstHeading = sec.querySelector('h2[id], h3[id]');
+        if (firstHeading) headingId = firstHeading.id;
+      }
+      if (sectionId !== currentSectionId) {
+        currentSectionId = sectionId;
+        toc.innerHTML = '';
+        sec.querySelectorAll('h2[id], h3[id]').forEach(h => {
+          const link = document.createElement('a');
+          link.href = '#' + h.id;
+          link.textContent = h.textContent.trim();
+          link.className = h.tagName.toLowerCase() === 'h2' ? 'toc-sub toc-h2' : 'toc-sub toc-h3';
+          toc.appendChild(link);
+        });
+      }
+      toc.querySelectorAll('a').forEach(a => {
+        const href = a.getAttribute('href') || '';
+        a.classList.toggle('active', !!(headingId && href.endsWith('#' + headingId)));
+      });
+      document.querySelectorAll('.doc-sidebar a, #mobile-sections-list a').forEach(a => {
+        const href = a.getAttribute('href') || '';
+        a.classList.toggle('active', href.endsWith('#' + sectionId));
+      });
+    };
+
+    const handleScroll = () => {
+      if (lockedId && Date.now() < lockUntil) {
+        const targetEl = document.getElementById(lockedId);
+        if (targetEl) {
+          const sec = targetEl.classList.contains('section') ? targetEl : targetEl.closest('.section');
+          if (sec) {
+            activate(sec.id, targetEl.classList.contains('section') ? '' : targetEl.id);
+            return;
+          }
+        }
+      }
+      let activeEl = null;
+      let minDist = Infinity;
+      const threshold = 130;
+
+      sections.forEach(sec => {
+        const rect = sec.getBoundingClientRect();
+        const dist = Math.abs(rect.top - threshold);
+        if (rect.top <= threshold + 60 && rect.bottom >= threshold && dist < minDist) {
+          minDist = dist;
+          activeEl = sec;
+        }
+      });
+
+      document.querySelectorAll('.section h2[id], .section h3[id]').forEach(h => {
+        const rect = h.getBoundingClientRect();
+        const dist = Math.abs(rect.top - threshold);
+        if (rect.top <= threshold + 60 && rect.bottom >= 0 && dist < minDist) {
+          minDist = dist;
+          activeEl = h;
+        }
+      });
+
+      const isAtBottom = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 25);
+      if (isAtBottom) {
+        const hashId = window.location.hash ? window.location.hash.slice(1) : '';
+        const hashEl = hashId ? document.getElementById(hashId) : null;
+        if (hashEl && hashEl.getBoundingClientRect().top >= 0 && hashEl.getBoundingClientRect().top < window.innerHeight) {
+          activeEl = hashEl;
+        } else {
+          const lastSec = sections[sections.length - 1];
+          const lastHeading = lastSec.querySelector('h2[id], h3[id]');
+          activeEl = lastHeading || lastSec;
+        }
+      }
+
+      if (!activeEl) activeEl = sections[0];
+      const sec = activeEl.classList.contains('section') ? activeEl : activeEl.closest('.section');
+      if (sec) activate(sec.id, activeEl.classList.contains('section') ? '' : activeEl.id);
+    };
+
+    document.querySelectorAll('.doc-sidebar a, #mobile-sections-list a').forEach(a => {
+      a.addEventListener('click', () => {
+        const href = a.getAttribute('href') || '';
+        if (href.startsWith('#')) {
+          lockedId = href.slice(1);
+          lockUntil = Date.now() + 900;
+          activate(lockedId, '');
+        }
+      });
+    });
+
+    toc.addEventListener('click', (e) => {
+      const a = e.target.closest('a');
+      if (!a) return;
+      const href = a.getAttribute('href') || '';
+      if (href.startsWith('#')) {
+        lockedId = href.slice(1);
+        lockUntil = Date.now() + 900;
+        const sec = a ? document.getElementById(lockedId)?.closest('.section') : null;
+        if (sec) activate(sec.id, lockedId);
+      }
+    });
+
+    window.addEventListener('hashchange', () => {
+      const id = window.location.hash.slice(1);
+      if (id) {
+        lockedId = id;
+        lockUntil = Date.now() + 900;
+        const targetEl = document.getElementById(id);
+        const sec = targetEl ? (targetEl.classList.contains('section') ? targetEl : targetEl.closest('.section')) : null;
+        if (sec) activate(sec.id, targetEl.classList.contains('section') ? '' : targetEl.id);
+      }
+    });
+
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    if (window.location.hash) {
+      const id = window.location.hash.slice(1);
+      const targetEl = document.getElementById(id);
+      const sec = targetEl ? (targetEl.classList.contains('section') ? targetEl : targetEl.closest('.section')) : null;
+      if (sec) activate(sec.id, targetEl.classList.contains('section') ? '' : targetEl.id);
+    } else {
+      handleScroll();
+    }
+  }
+})();
+</script>
 </body>
 </html>

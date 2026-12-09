@@ -34,6 +34,24 @@
   --max:      1200px;
 }
 
+.dark {
+  --bg:       #0c0b09;
+  --surface:  #131210;
+  --card:     #0c0b09;
+  --border:   #252320;
+  --border2:  #302e2b;
+  --fg:       #e8e4dc;
+  --fg2:      #b5afae;
+  --fg3:      #7a7670;
+  --amber:    #e8a020;
+  --amber-d:  rgba(232,160,32,0.08);
+  --amber-b:  rgba(232,160,32,0.18);
+  --green:    #3dba6e;
+  --green-d:  rgba(61,186,110,0.1);
+  --red:      #e05252;
+  --red-d:    rgba(224,82,82,0.08);
+}
+
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 html { color-scheme: light; background: var(--bg); color: var(--fg); }
 body {
@@ -205,8 +223,9 @@ summary { cursor: pointer; font-weight: 500; font-family: var(--mono); font-size
 .pagination-links { display: flex; gap: 0.45rem; }
 
 .portal-footer {
-  max-width: var(--max); margin: 0 auto; padding: 1.25rem 2rem 2.5rem;
-  border-top: 1px solid var(--border); color: var(--fg3); font-family: var(--mono); font-size: 0.7rem;
+  display: flex; align-items: center; justify-content: center; gap: 1rem;
+  max-width: var(--max); margin: 0 auto; padding: 1.5rem 2rem 2.5rem;
+  border-top: 1px solid var(--border); color: var(--fg2); font-family: var(--mono); font-size: 0.7rem;
 }
 
 @media (max-width: 640px) {

@@ -26,9 +26,8 @@
   </nav>
 </header>
 <th:block th:replace="${content}"/>
-<footer class="foot">
-  <span>threadtrace // archival garment specification</span>
-  <span>historical snapshots preserved verbatim</span>
+<footer class="foot" style="max-width:var(--max);margin:0 auto 2.5rem;padding-inline:2rem">
+  <span class="foot-copy">&copy; 2026 <a th:href="@{/}">ThreadTrace</a> &middot; <a th:href="@{/evidence}">Evidence</a> &middot; <a th:href="@{/docs}">Docs</a></span>
 </footer>
 </body>
 </html>

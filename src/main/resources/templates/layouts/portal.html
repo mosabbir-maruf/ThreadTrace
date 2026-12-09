@@ -35,6 +35,10 @@
     <a th:href="@{/p/PP-DEMO-001}">passport</a>
     <a th:href="@{/evidence}">evidence</a>
     <a th:href="@{/docs}">docs</a>
+    <button id="theme-btn" class="logout-btn" type="button" aria-label="Toggle theme" style="padding:0.25rem 0.45rem;display:inline-flex;align-items:center">
+      <svg class="theme-sun" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      <svg class="theme-moon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
     <form th:action="@{/logout}" method="post" sec:authorize="isAuthenticated()" style="display:inline">
       <button type="submit" class="logout-btn">sign out</button>
     </form>
@@ -44,7 +48,24 @@
   <th:block th:replace="${content}"/>
 </main>
 <footer class="portal-footer">
-  <p>ThreadTrace Operational Console — Role-scoped &amp; hash-verified traceability.</p>
+  <span>&copy; 2026 <a th:href="@{/}">ThreadTrace</a> &middot; Role-Scoped &amp; Hash-Verified Operations</span>
 </footer>
+<script>
+(() => {
+  const btn = document.getElementById('theme-btn');
+  if (!btn) return;
+  const key = 'threadtrace-theme';
+  const apply = dark => {
+    document.documentElement.classList.toggle('dark', dark);
+    const sun = btn.querySelector('.theme-sun');
+    const moon = btn.querySelector('.theme-moon');
+    if (sun) sun.style.display = dark ? '' : 'none';
+    if (moon) moon.style.display = dark ? 'none' : '';
+    try { localStorage.setItem(key, dark ? 'dark' : 'light'); } catch (_) {}
+  };
+  try { if (localStorage.getItem(key) === 'dark') apply(true); } catch (_) {}
+  btn.addEventListener('click', () => apply(!document.documentElement.classList.contains('dark')));
+})();
+</script>
 </body>
 </html>

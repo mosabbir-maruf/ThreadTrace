@@ -17,34 +17,16 @@
   </aside>
 
   <main class="doc-content">
-    <header class="page-hdr" id="architecture">
+    <header class="page-hdr">
       <div>
-        <h1 class="page-title">ThreadTrace <span>Documentation</span></h1>
-        <p class="page-sub">System architecture, Architectural Decision Records (ADR-001..004), Mini-ATAM analysis, GoF pattern justifications, and operational runbooks.</p>
-      </div>
-      <div class="page-meta">
-        <div class="meta-line">Spring Boot <b>4.0.10</b> · Batch <b>6.0.6</b></div>
-        <div class="meta-line">PostgreSQL <b>17</b> · Redis <b>7.4</b> · Java <b>21</b></div>
+        <div class="page-title">documentation</div>
+        <div class="page-sub">System architecture, Architectural Decision Records (ADR-001..004), Mini-ATAM analysis, GoF pattern justifications, and operational runbooks.</div>
       </div>
     </header>
 
-    <details class="mobile-jump">
-      <summary>Jump to section</summary>
-      <nav>
-        <a href="#architecture">architecture</a>
-        <a href="#archunit">archunit</a>
-        <a href="#atam">mini-atam</a>
-        <a href="#adrs">adrs</a>
-        <a href="#patterns">patterns</a>
-        <a href="#api-security">security</a>
-        <a href="#operations">operations</a>
-        <a href="#ai-log">ai log</a>
-      </nav>
-    </details>
-
-    <section class="section">
+    <section class="section" id="architecture">
       <div class="section-label"><span>01 · System Architecture &amp; Package Topology</span></div>
-      <h2>Hexagonal Package Layout &amp; Container Stack</h2>
+      <h2 id="architecture-heading">Hexagonal Package Layout &amp; Container Stack</h2>
       <p>ThreadTrace follows a strict <strong>Ports &amp; Adapters (Hexagonal)</strong> architecture packaged cleanly inside <code>com.threadtrace</code>, deployed as a <strong>3-container</strong> default Docker Compose stack (<code>app</code>, <code>postgres</code>, <code>redis</code>, plus an optional <code>minio</code> profile).</p>
       <div class="sys-grid">
         <div class="sys-item"><span class="sys-k">com.threadtrace.domain</span><span class="sys-v">Zero Spring/JPA/Redis deps (State, Strategy, Composite, Visitor, Policy)</span></div>
@@ -56,7 +38,7 @@
 
     <section class="section" id="archunit">
       <div class="section-label"><span>02 · ArchUnit Boundary Rules</span></div>
-      <h2>14 Architectural Fitness Functions</h2>
+      <h2 id="archunit-heading">14 Architectural Fitness Functions</h2>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>Rule Focus</th><th>Enforced Invariant</th></tr></thead>
@@ -73,7 +55,7 @@
 
     <section class="section" id="atam">
       <div class="section-label"><span>03 · Mini-ATAM Utility Tree</span></div>
-      <h2>Sensitivity Points &amp; Recorded Tradeoffs</h2>
+      <h2 id="atam-heading">Sensitivity Points &amp; Recorded Tradeoffs</h2>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>QA</th><th>Attribute &amp; Priority</th><th>Sensitivity Point</th><th>Recorded Tradeoff</th></tr></thead>
@@ -90,7 +72,7 @@
 
     <section class="section" id="adrs">
       <div class="section-label"><span>04 · Architecture Decision Records</span></div>
-      <h2>ADR-001 through ADR-004</h2>
+      <h2 id="adrs-heading">ADR-001 through ADR-004</h2>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>ADR</th><th>Decision</th><th>Alternatives Rejected &amp; Why</th></tr></thead>
@@ -106,7 +88,7 @@
 
     <section class="section" id="patterns">
       <div class="section-label"><span>05 · Design Patterns Matrix</span></div>
-      <h2>GoF &amp; Architectural Pattern Mapping</h2>
+      <h2 id="patterns-heading">GoF &amp; Architectural Pattern Mapping</h2>
       <div class="tbl-wrap">
         <table>
           <thead><tr><th>Pattern</th><th>Concrete Types</th><th>Requirement</th><th>Problem Solved</th></tr></thead>
@@ -127,7 +109,7 @@
 
     <section class="section" id="api-security">
       <div class="section-label"><span>06 · Security Chains &amp; Demo Accounts</span></div>
-      <h2>Three Filter Chains &amp; Tenant Credentials</h2>
+      <h2 id="api-security-heading">Three Filter Chains &amp; Tenant Credentials</h2>
       <p>Every request enters one of three strictly ordered <code>SecurityFilterChain</code> beans. All seeded demo accounts use password <code>threadtrace-demo</code>:</p>
       <div class="tbl-wrap">
         <table>
@@ -144,7 +126,7 @@
 
     <section class="section" id="operations">
       <div class="section-label"><span>07 · Operations &amp; QA Scripts</span></div>
-      <h2>Docker Compose &amp; Verification Commands</h2>
+      <h2 id="operations-heading">Docker Compose &amp; Verification Commands</h2>
       <pre><code>docker compose up -d --build                 # Start 3-container stack with demo seed data
 ./scripts/verify-qa1-scale.sh                # 200k lots / 2M events + EXPLAIN + k6 (&lt; 2s)
 ./scripts/verify-qa2-claims.sh               # Loss block (422), expired certs, orphan/overclaim
@@ -156,7 +138,7 @@ SPRING_PROFILES_ACTIVE=docker,demo,minio docker compose --profile minio up -d --
 
     <section class="section" id="ai-log">
       <div class="section-label"><span>08 · Change Log &amp; AI Governance</span></div>
-      <h2>Checkpoint Readiness &amp; Resolved Defects</h2>
+      <h2 id="ai-log-heading">Checkpoint Readiness &amp; Resolved Defects</h2>
       <ul>
         <li><strong>Proportional claim conservation under cutting loss:</strong> Fixed <code>TransformationRuleService.propagateClaims(...)</code> so scrap loss scales surviving claim mass proportionally instead of concentrating 80 kg across 94 kg output.</li>
         <li><strong>Chronological journey ordering:</strong> Fixed <code>JdbcPassportRepository.journey(...)</code> to order by <code>MIN(occurred_at)</code> + process sequence instead of alphabetical step code within the same month.</li>
@@ -165,23 +147,13 @@ SPRING_PROFILES_ACTIVE=docker,demo,minio docker compose --profile minio up -d --
     </section>
 
     <footer class="foot">
-      <span>threadtrace // documentation &amp; architecture reference</span>
-      <span><a th:href="@{/evidence}">view qa evidence</a> · <a th:href="@{/p/PP-DEMO-001}">open live passport</a></span>
+      <span class="foot-copy">&copy; 2026 Mosabbir Maruf &middot; <a th:href="@{/}">ThreadTrace</a> &middot; <a th:href="@{/evidence}">Evidence</a> &middot; <a th:href="@{/docs}">Docs</a> &middot; <a th:href="@{/p/PP-DEMO-001}">Live DPP</a></span>
     </footer>
   </main>
 
   <aside class="doc-toc" aria-label="On this page">
     <div class="doc-toc-label">On this page</div>
-    <nav>
-      <a class="toc-sec" href="#architecture">Architecture</a>
-      <a class="toc-sec" href="#archunit">ArchUnit (14)</a>
-      <a class="toc-sec" href="#atam">Mini-ATAM</a>
-      <a class="toc-sec" href="#adrs">ADR-001..004</a>
-      <a class="toc-sec" href="#patterns">Patterns Matrix</a>
-      <a class="toc-sec" href="#api-security">Credentials</a>
-      <a class="toc-sec" href="#operations">CLI &amp; Scripts</a>
-      <a class="toc-sec" href="#ai-log">Change &amp; AI Log</a>
-    </nav>
+    <nav id="toc"></nav>
   </aside>
 </div>
 </html>

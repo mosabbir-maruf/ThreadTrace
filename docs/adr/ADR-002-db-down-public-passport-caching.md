@@ -28,12 +28,12 @@ Adopt **Option 1** (`CachingPassportProxy`, `RedisPublicPassportCacheStore`, `Pu
 
 Executed via `./scripts/verify-qa4-db-down.sh` (`docker compose stop postgres`):
 
-- **Uncompressed page weight:** HTML `9,732 bytes` + CSS `12,882 bytes` = **`22,614 bytes`** (`55.2%` of 40,960-byte limit; `0` `http://`/`https://` links).
+- **Uncompressed page weight:** HTML `9,835 bytes` + CSS `13,287 bytes` = **`23,122 bytes`** (`56.5%` of 40,960-byte limit; `0` `http://`/`https://` links).
 - **PostgreSQL stopped (`threadtrace-postgres-1 Stopped`):**
   - `/p/PP-DEMO-001`, `/p/PP-DEMO-001.json`, `/p/PP-DEMO-001/qr.svg`, `/p/PP-DEMO-001/integrity`: all **HTTP `200`**.
   - `If-None-Match` with cached `ETag`: **HTTP `304 Not Modified`**.
   - Uncached `/p/CACHE-MISS-WHILE-DB-DOWN.json`: **HTTP `503 Service Unavailable`** (RFC 9457 ProblemDetail).
-  - `k6` (`10 VUs`, `100` iterations, `300` requests while Postgres stopped): **500/500 checks passed**, **`0.00%` failures**, **`avg 17.16 ms`**, **`p95 60.74 ms`**, **`571.0 req/s`**.
+  - `k6` (`10 VUs`, `100` iterations, `300` requests while Postgres stopped): **500/500 checks passed**, **`0.00%` failures**, **`avg 21.62 ms`**, **`p95 69.36 ms`**, **`454.4 req/s`**.
 - **Clock expiry unit proof:** `CachingPassportProxyTest.filtersExpiredClaimsOnCacheHitWithoutRepositoryAccess` verifies expired claims are stripped with `verifyNoInteractions(repository)`.
 
 ## Consequences

@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layouts/showcase :: shell(~{::#content}, 'ThreadTrace · Control Plane', 'control plane')}">
+      th:replace="~{layouts/showcase :: shell(~{::#content}, 'ThreadTrace · Control Plane', 'control-plane')}">
 <main id="content" class="hub-main">
   <header class="page-hdr">
     <div>
@@ -8,8 +8,9 @@
       <p class="page-sub">Apparel supply-chain DAG lineage, immutable SHA-256 hash chains, mass-balance conservation, and DB-down-resilient Digital Product Passports.</p>
     </div>
     <div class="page-meta">
-      <div class="meta-line">Stack: <b>Java 21 · Spring Boot 4.0.10 · PostgreSQL 17 · Redis 7.4</b></div>
-      <div class="meta-line">Runtime budget: <b>3 containers · &lt; 8 GB host RAM</b></div>
+      <div class="meta-line"><b>rendered</b> <span id="rendered-at" th:text="${renderedAt}">9 Dec 2026, 12:14 UTC</span></div>
+      <div class="meta-line"><b>runtime</b> <span th:text="${'java-' + javaVersion + ' / spring-boot-4'}">java-21 / spring-boot-4</span></div>
+      <div class="meta-line"><b>uptime</b> <span id="uptime" th:attr="data-start-seconds=${uptimeSec}">00h 00m 00s</span></div>
     </div>
   </header>
 
@@ -102,28 +103,28 @@
           <td><strong>Brand Trace Explorer</strong></td>
           <td><a th:href="@{/brand/trace}" class="mono">/brand/trace</a> · <a th:href="@{/brand/lots}" class="mono">/brand/lots</a></td>
           <td>Paginated brand-scoped lots, 6-hop backward/forward SVG DAG &amp; accessible path list</td>
-          <td><code>brand_a</code> / <code>threadtrace-demo</code></td>
+          <td><code>brand_a</code> / <code><span class="nowrap">threadtrace-demo</span></code></td>
         </tr>
         <tr>
           <td class="mono">02</td>
           <td><strong>Factory Bulk Import</strong></td>
           <td><a th:href="@{/factory/imports}" class="mono">/factory/imports</a></td>
           <td>Spring Batch 6 chunk CSV cutting &amp; XLSX packing-list upload + formula-safe rejection CSV</td>
-          <td><code>factory_a</code> / <code>threadtrace-demo</code></td>
+          <td><code>factory_a</code> / <code><span class="nowrap">threadtrace-demo</span></code></td>
         </tr>
         <tr>
           <td class="mono">03</td>
           <td><strong>Auditor Integrity &amp; Findings</strong></td>
           <td><a th:href="@{/auditor/integrity}" class="mono">/auditor/integrity</a> · <a th:href="@{/auditor/findings}" class="mono">/auditor/findings</a></td>
           <td>Live SHA-256 hash-chain verification, deterministic root hash &amp; open quality findings</td>
-          <td><code>auditor</code> / <code>threadtrace-demo</code></td>
+          <td><code>auditor</code> / <code><span class="nowrap">threadtrace-demo</span></code></td>
         </tr>
         <tr>
           <td class="mono">04</td>
           <td><strong>Auditor Evidence &amp; Expiry</strong></td>
           <td><a th:href="@{/auditor/evidence}" class="mono">/auditor/evidence</a></td>
           <td>30-day certificate expiry buckets &amp; CSRF-protected manual expiry sweep trigger</td>
-          <td><code>auditor</code> / <code>threadtrace-demo</code></td>
+          <td><code>auditor</code> / <code><span class="nowrap">threadtrace-demo</span></code></td>
         </tr>
         <tr>
           <td class="mono">05</td>
@@ -148,8 +149,7 @@
   </section>
 
   <footer class="foot">
-    <span>threadtrace // european apparel traceability &amp; dpp platform</span>
-    <span><a th:href="@{/evidence}">evidence report</a> · <a th:href="@{/docs}">documentation</a> · <a th:href="@{/login}">operator sign in</a></span>
+    <span class="foot-copy">&copy; 2026 Mosabbir Maruf &middot; <a th:href="@{/}">ThreadTrace</a> &middot; <a th:href="@{/evidence}">Evidence</a> &middot; <a th:href="@{/docs}">Docs</a> &middot; <a th:href="@{/login}">Operator Sign In</a></span>
   </footer>
 </main>
 </html>
