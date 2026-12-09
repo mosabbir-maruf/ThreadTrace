@@ -4,6 +4,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
   <title th:text="${title + ' · ThreadTrace Portal'}">ThreadTrace Portal</title>
   <link rel="icon" type="image/svg+xml" href="/favicon.svg">
   <link rel="stylesheet" href="/css/portal.css">
@@ -99,6 +100,8 @@
     const key = 'threadtrace-theme';
     const apply = dark => {
       document.documentElement.classList.toggle('dark', dark);
+      const cs = document.querySelector('meta[name="color-scheme"]');
+      if (cs) cs.setAttribute('content', dark ? 'dark' : 'light');
       const sun = btn.querySelector('.theme-sun');
       const moon = btn.querySelector('.theme-moon');
       if (sun) sun.style.display = dark ? '' : 'none';
@@ -108,6 +111,32 @@
     try { if (localStorage.getItem(key) === 'dark') apply(true); } catch (_) {}
     btn.addEventListener('click', () => apply(!document.documentElement.classList.contains('dark')));
   }
+  const chevron = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>';
+  const closeAll = except => document.querySelectorAll('.tt-select.open').forEach(w => { if (w !== except) { w.classList.remove('open'); w.querySelector('.tt-select-trigger')?.setAttribute('aria-expanded', 'false'); } });
+  document.querySelectorAll('main select').forEach(sel => {
+    const wrap = document.createElement('div'); wrap.className = 'tt-select';
+    sel.parentNode.insertBefore(wrap, sel); wrap.appendChild(sel); sel.classList.add('tt-select-native'); sel.tabIndex = -1;
+    const trigger = document.createElement('button'); trigger.type = 'button'; trigger.className = 'tt-select-trigger'; trigger.setAttribute('aria-expanded', 'false');
+    const lbl = document.createElement('span'); lbl.className = 'tt-select-label';
+    trigger.appendChild(lbl); trigger.insertAdjacentHTML('beforeend', chevron);
+    const menu = document.createElement('div'); menu.className = 'tt-select-menu'; menu.setAttribute('role', 'listbox');
+    const sync = () => {
+      const opt = sel.options[sel.selectedIndex] || sel.options[0];
+      lbl.textContent = opt ? opt.textContent : '';
+      menu.querySelectorAll('.tt-select-opt').forEach((b, i) => b.classList.toggle('selected', i === sel.selectedIndex));
+    };
+    Array.from(sel.options).forEach((o, idx) => {
+      const item = document.createElement('button'); item.type = 'button'; item.className = 'tt-select-opt'; item.setAttribute('role', 'option');
+      item.textContent = o.textContent;
+      item.addEventListener('click', () => { sel.selectedIndex = idx; sync(); wrap.classList.remove('open'); trigger.setAttribute('aria-expanded', 'false'); sel.dispatchEvent(new Event('change', { bubbles: true })); });
+      menu.appendChild(item);
+    });
+    sync();
+    trigger.addEventListener('click', e => { e.stopPropagation(); const open = !wrap.classList.contains('open'); closeAll(wrap); wrap.classList.toggle('open', open); trigger.setAttribute('aria-expanded', String(open)); });
+    wrap.append(trigger, menu);
+  });
+  document.addEventListener('click', () => closeAll(null));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeAll(null); });
   const h = document.getElementById('hamburger-portal'), mn = document.getElementById('mobile-nav-portal'), mo = document.getElementById('mobile-overlay-portal'), mc = document.getElementById('mobile-nav-close-portal');
   if (h && mn && mo) {
     const o = () => { mn.classList.add('open'); mo.classList.add('open'); document.body.style.overflow = 'hidden'; };

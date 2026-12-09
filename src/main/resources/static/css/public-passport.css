@@ -3,7 +3,8 @@
 :root{--bg:#f7f5f1;--surface:#eeebe6;--card:#f7f5f1;--border:#d4d0c8;--border2:#bfbab0;--fg:#1c1a16;--fg2:#5c5850;--fg3:#9a958c;--amber:#a06c0c;--amber-d:rgba(160,108,12,.1);--amber-b:rgba(160,108,12,.18);--green:#1f7a44;--green-d:rgba(31,122,68,.1);--red:#b91c1c;--red-d:rgba(185,28,28,.08);--sans:'Geist','Inter',system-ui,-apple-system,sans-serif;--mono:'Geist Mono','JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;--max:1200px}
 .dark{--bg:#0c0b09;--surface:#131210;--card:#0c0b09;--border:#252320;--border2:#302e2b;--fg:#e8e4dc;--fg2:#b5afae;--fg3:#7a7670;--amber:#e8a020;--amber-d:rgba(232,160,32,.08);--amber-b:rgba(232,160,32,.18);--green:#3dba6e;--green-d:rgba(61,186,110,.1);--red:#e05252;--red-d:rgba(224,82,82,.08)}
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-html{color-scheme:light;background:var(--bg);color:var(--fg)}
+html{color-scheme:light;background:var(--bg);color:var(--fg);accent-color:var(--amber)}
+html.dark{color-scheme:dark}
 body{font-family:var(--sans);background:var(--bg);color:var(--fg);min-height:100vh;font-size:14px;line-height:1.55;-webkit-font-smoothing:antialiased}
 a{color:var(--amber);text-decoration:none;border-bottom:1px solid transparent;transition:border-color .12s,color .12s}
 a:hover{border-bottom-color:var(--amber)}
@@ -53,6 +54,9 @@ h1,.page-title{font-size:clamp(1.45rem,3vw,2.05rem);font-weight:500;letter-spaci
 .version-form{display:grid;gap:.4rem}
 .version-form label{font-family:var(--mono);font-size:.64rem;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--fg3)}
 select,button{width:100%;border:1px solid var(--border2);border-radius:4px;background:var(--card);color:var(--fg);padding:.46rem .6rem;font-family:var(--mono);font-size:.78rem}
+select option{background:var(--card);color:var(--fg)}
+select:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--amber);outline-offset:1px;border-color:var(--amber)}
+@supports (appearance:base-select){select,::picker(select){appearance:base-select}select::picker(select){background:var(--card);color:var(--fg);border:1px solid var(--border2);border-radius:6px;padding:.25rem;font-family:var(--mono);font-size:.78rem}select option{padding:.4rem .6rem;border-radius:4px}select option:hover,select option:checked{background:var(--amber-d);color:var(--amber)}}
 button{cursor:pointer;background:var(--amber-d);color:var(--amber);border-color:var(--amber-b);font-weight:500}
 .archive-note{padding:.75rem 1rem;background:var(--amber-d);border:1px solid var(--amber-b);border-left:3px solid var(--amber);border-radius:0 4px 4px 0;font-size:.82rem;color:var(--fg2)}
 .archive-note a{color:var(--amber);font-weight:500}

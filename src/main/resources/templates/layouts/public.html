@@ -61,7 +61,7 @@
   const tb = document.getElementById('theme-btn');
   if (tb) {
     const k = 'threadtrace-theme';
-    const setT = d => { document.documentElement.classList.toggle('dark', d); tb.querySelector('.theme-sun').style.display = d ? '' : 'none'; tb.querySelector('.theme-moon').style.display = d ? 'none' : ''; try { localStorage.setItem(k, d ? 'dark' : 'light'); } catch (_) {} };
+    const setT = d => { document.documentElement.classList.toggle('dark', d); const cs = document.querySelector('meta[name="color-scheme"]'); if (cs) cs.setAttribute('content', d ? 'dark' : 'light'); tb.querySelector('.theme-sun').style.display = d ? '' : 'none'; tb.querySelector('.theme-moon').style.display = d ? 'none' : ''; try { localStorage.setItem(k, d ? 'dark' : 'light'); } catch (_) {} };
     try { if (localStorage.getItem(k) === 'dark') setT(true); } catch (_) {}
     tb.addEventListener('click', () => setT(!document.documentElement.classList.contains('dark')));
   }
