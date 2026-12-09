@@ -1,0 +1,6 @@
+source_lot_code,target_lot_code,input_mass_kg,output_mass_kg,piece_count,facility_name,line_identifier,occurred_at
+DEMO-FAB-REC-01,DEMO-BULK-CUT-01,20.0,18.8,40,Barcelos Garment Plant,CUT-LINE-01,2026-12-08T09:15:00Z
+DEMO-FAB-REC-01,DEMO-BULK-CUT-02,15.0,14.1,30,Barcelos Garment Plant,CUT-LINE-01,2026-12-08T10:30:00Z
+DEMO-BRANDB-LOT-01,DEMO-BULK-CROSS-ERR,10.0,9.5,20,Barcelos Garment Plant,CUT-LINE-01,2026-12-08T11:00:00Z
+DEMO-FAB-REC-01,DEMO-BULK-LOSS-ERR,20.0,15.0,30,Barcelos Garment Plant,CUT-LINE-01,2026-12-08T11:30:00Z
+=cmd|calc,DEMO-BULK-CSV-ERR,-5.0,8.0,10,Barcelos Garment Plant,CUT-LINE-01,not-a-timestamp

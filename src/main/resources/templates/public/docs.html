@@ -134,6 +134,7 @@
 ./scripts/verify-qa4-db-down.sh              # &lt;40 KB check + stops Postgres + 200/304/503 + k6
 ./scripts/verify-qa5-adaptability.sh         # Runtime catalog step/factor addition (0 code edits)
 SPRING_PROFILES_ACTIVE=docker,demo,minio docker compose --profile minio up -d --build</code></pre>
+      <p style="margin-top:0.75rem">For interactive bulk-import testing at <a th:href="@{/factory/imports}"><code>/factory/imports</code></a> (as <code>factory_a</code> / <code>threadtrace-demo</code>), upload <code>samples/imports/cutting-report-demo.csv</code> (<code>CUTTING_CSV</code>) and <code>samples/imports/packing-list-demo.xlsx</code> (<code>PACKING_XLSX</code>).</p>
     </section>
 
     <section class="section" id="ai-log">

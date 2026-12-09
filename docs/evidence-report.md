@@ -160,6 +160,11 @@ Total live 3-container footprint: **`546.6 MiB`** (within `2.25 GiB` Compose lim
   {"@timestamp":"2026-12-08T19:54:01.770234584Z","@version":"1","message":"Audit event action=EVIDENCE_DOCUMENT_DOWNLOAD targetType=CERTIFICATE targetId=2322c85f-b7fe-4c46-82cf-05bdfca8d24e actor=auditor","logger_name":"com.threadtrace.application.audit.AuditService","thread_name":"http-nio-8080-exec-6","level":"INFO","level_value":20000,"traceId":"6b1860598693e0f6114e82f7aa678cec","spanId":"6b98deeb9788854b"}
   ```
 
+### Live Bulk Import Sample Verification (`samples/imports/`)
+
+- Uploaded `samples/imports/cutting-report-demo.csv` (`CUTTING_CSV` via `POST /api/v1/imports` as `factory_a`): returned `status: "PARTIAL"`, `totalRows: 5`, `acceptedRows: 2`, `rejectedRows: 3`; `rejections.csv` flagged `UNKNOWN_OR_UNAUTHORIZED_LOT` (`DEMO-BRANDB-LOT-01`), `EXCESS_PROCESS_LOSS` (`0.2500 > 0.120000`), and formula-escaped `'=cmd|calc` / `'-5.0` with all 3 field errors.
+- Uploaded `samples/imports/packing-list-demo.xlsx` (`PACKING_XLSX`): returned `status: "PARTIAL"`, `totalRows: 3`, `acceptedRows: 2`, `rejectedRows: 1` (`DEMO-BULK-CARTON-01`, `DEMO-BULK-SHIP-01`, and `SHP-BULK-DEMO-01` persisted; missing carton/shipment/line/date row logged cleanly).
+
 ---
 
 ## 8. Engineering Failures Caught & Resolved During Verification

@@ -176,7 +176,13 @@ curl -i http://localhost:8080/p/MISSING-CACHE.json     # 4. Uncached lookup retu
 docker compose start postgres                          # 5. Restore PostgreSQL
 ```
 
-### 4. Optional MinIO S3 Document Storage Profile
+### 4. Bulk CSV & Excel Import Demo Files
+Ready-to-upload factory sample files live in [`samples/imports/`](samples/imports/README.md):
+1. Sign in at http://localhost:8080/login as **`factory_a`** / **`threadtrace-demo`** and open http://localhost:8080/factory/imports.
+2. Upload [`samples/imports/cutting-report-demo.csv`](samples/imports/cutting-report-demo.csv) as **`CUTTING_CSV`** (`PARTIAL`: `2` accepted bundles, `3` rejected rows including `>12%` cutting loss, cross-brand denial & formula-injection escaping).
+3. Upload [`samples/imports/packing-list-demo.xlsx`](samples/imports/packing-list-demo.xlsx) as **`PACKING_XLSX`** (`PARTIAL`: `2` accepted `PACK`/`SHIP` lots + `SHP-BULK-DEMO-01`, `1` rejected row).
+
+### 5. Optional MinIO S3 Document Storage Profile
 By default, evidence documents and import files use the local volume adapter. To enable the optional `minio` container (`minio/minio`, ports `9000`/`9001`):
 ```bash
 SPRING_PROFILES_ACTIVE=docker,demo,minio docker compose --profile minio up -d --build
@@ -199,6 +205,7 @@ docker compose --profile minio down -v
 | **C9 — Quality Evidence Report** | [`docs/evidence-report.md`](docs/evidence-report.md) | Captured Maven, SQL `EXPLAIN`, `k6`, `curl`, `docker stats` & Actuator telemetry |
 | **C10 — Checkpoint Change Log** | [`docs/checkpoint-change-log.md`](docs/checkpoint-change-log.md) | Mid-checkpoint extension impact template & QA5 verification checklist |
 | **C11 — AI Usage Log** | [`docs/ai-usage-log.md`](docs/ai-usage-log.md) | Material AI-assisted design decisions, human checkpoints & resolved bugs |
+| **Bulk Import Samples** | [`samples/imports/`](samples/imports/README.md) | Ready-to-upload CSV cutting report & XLSX packing list for `/factory/imports` |
 | **Scale & k6 Harnesses** | [`scripts/`](scripts) & [`k6/`](k6) | PostgreSQL scale generator (`generate-scale-data.sql`), QA1–QA5 bash runners & k6 scripts |
 | **CI Pipeline** | [`.github/workflows/ci.yml`](.github/workflows/ci.yml) | Maven test suite, Compose validation, script syntax & Docker build checks |
 
