@@ -131,11 +131,11 @@
         <table>
           <thead><tr><th>Check / Endpoint</th><th>Condition</th><th>Observed Outcome</th></tr></thead>
           <tbody>
-          <tr><td>Uncompressed HTML + CSS weight (<code>/p/PP-DEMO-001</code>)</td><td>No external CDNs or external <code>http(s)://</code> links</td><td class="mono"><strong>9,934 B HTML + 14,017 B CSS = 23,951 B</strong> (58.5% of 40,960 B)</td></tr>
+          <tr><td>Uncompressed HTML + CSS weight (<code>/p/PP-DEMO-001</code>)</td><td>No external CDNs or external <code>http(s)://</code> links</td><td class="mono"><strong>13,715 B HTML + 15,272 B CSS = 28,987 B</strong> (70.8% of 40,960 B)</td></tr>
           <tr><td><code>GET /p/PP-DEMO-001</code>, <code>.json</code>, <code>/qr</code>, <code>/qr.svg</code>, <code>/integrity</code></td><td><strong>PostgreSQL container stopped</strong></td><td><span class="tag tag-ok">HTTP 200 OK</span></td></tr>
           <tr><td><code>If-None-Match</code> conditional request</td><td><strong>PostgreSQL container stopped</strong></td><td><span class="tag tag-ok">HTTP 304 Not Modified</span></td></tr>
           <tr><td>Uncached lookup (<code>/p/CACHE-MISS-WHILE-DB-DOWN.json</code>)</td><td><strong>PostgreSQL container stopped</strong></td><td><span class="tag tag-amber">HTTP 503 RFC 9457</span></td></tr>
-          <tr><td>k6 load test during DB outage (<code>10 VUs</code>, <code>300 reqs</code>)</td><td><strong>PostgreSQL container stopped</strong></td><td class="mono"><strong>500/500 checks pass</strong> · avg 20.23 ms · p95 68.41 ms · 480.38 req/s</td></tr>
+          <tr><td>k6 load test during DB outage (<code>10 VUs</code>, <code>300 reqs</code>)</td><td><strong>PostgreSQL container stopped</strong></td><td class="mono"><strong>500/500 checks pass</strong> · avg 28.07 ms · p95 109.2 ms · 350.14 req/s</td></tr>
           </tbody>
         </table>
       </div>
@@ -160,7 +160,7 @@
     </section>
 
     <footer class="foot">
-      <span class="foot-copy">&copy; 2026 <a href="https://github.com/mosabbir-maruf" target="_blank" rel="noopener noreferrer">Mosabbir Maruf</a> &middot; <a href="https://github.com/mosabbir-maruf/ThreadTrace" target="_blank" rel="noopener noreferrer">ThreadTrace</a> &middot; <a th:href="@{/evidence}">Evidence</a> &middot; <a th:href="@{/docs}">Docs</a> &middot; <a th:href="@{/p/PP-DEMO-001}">Live DPP</a></span>
+      <span class="foot-copy">&copy; 2026 <a href="https://github.com/mosabbir-maruf" target="_blank" rel="noopener noreferrer">Mosabbir Maruf</a> &middot; <a href="https://github.com/mosabbir-maruf/ThreadTrace" target="_blank" rel="noopener noreferrer">ThreadTrace</a> &middot; <a th:href="@{/evidence}">Evidence</a> &middot; <a th:href="@{/docs}">Docs</a></span>
     </footer>
   </main>
 

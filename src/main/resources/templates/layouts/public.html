@@ -11,23 +11,64 @@
 <a class="skip-link" href="#content">Skip to passport</a>
 <header class="topbar">
   <div class="topbar-left">
+    <button class="hamburger" id="hamburger-pub" type="button" aria-label="Open navigation">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
     <a class="wordmark" th:href="@{/}">
       <span>threadtrace</span>
       <span class="wordmark-sep">/</span>
       <span class="wordmark-sub">dpp</span>
     </a>
-    <span class="topbar-status"><span class="dot" aria-hidden="true"></span><span>verified</span></span>
+    <span class="topbar-status"><span class="dot" aria-hidden="true"></span><span>operational</span></span>
   </div>
-  <nav class="topbar-right" aria-label="Public navigation">
-    <a class="nav-link" th:href="@{/}">hub</a>
-    <a class="nav-link" th:href="@{/evidence}">evidence</a>
-    <a class="nav-link" th:href="@{/docs}">docs</a>
+  <nav class="topbar-right" aria-label="Primary navigation">
+    <span class="clock" id="clock"></span>
+    <a class="nav-link" th:classappend="${publicNav == 'hub'} ? ' active' : ''" th:href="@{/}">dashboard</a>
+    <a class="nav-link" th:classappend="${publicNav == 'passport'} ? ' active' : ''" th:href="@{/p/PP-DEMO-001}">passport</a>
+    <a class="nav-link" th:classappend="${publicNav == 'evidence'} ? ' active' : ''" th:href="@{/evidence}">evidence</a>
+    <a class="nav-link" th:classappend="${publicNav == 'docs'} ? ' active' : ''" th:href="@{/docs}">docs</a>
     <a class="nav-link" th:href="@{/brand/lots}">portal</a>
+    <button id="theme-btn" class="nav-link theme-toggle" type="button" aria-label="Toggle theme">
+      <svg class="theme-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      <svg class="theme-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+    </button>
   </nav>
 </header>
+<div class="mobile-overlay" id="mobile-overlay-pub"></div>
+<div class="mobile-nav" id="mobile-nav-pub">
+  <button class="mobile-nav-close" id="mobile-nav-close-pub" type="button" aria-label="Close navigation">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+  <div class="mobile-nav-label">Navigation</div>
+  <a th:href="@{/}">dashboard</a>
+  <a class="active" th:href="@{/p/PP-DEMO-001}">passport</a>
+  <a th:href="@{/evidence}">evidence</a>
+  <a th:href="@{/docs}">docs</a>
+  <a th:href="@{/brand/lots}">portal</a>
+</div>
 <th:block th:replace="${content}"/>
 <footer class="foot" style="max-width:var(--max);margin:0 auto 2.5rem;padding-inline:2rem">
-  <span class="foot-copy">&copy; 2026 <a th:href="@{/}">ThreadTrace</a> &middot; <a th:href="@{/evidence}">Evidence</a> &middot; <a th:href="@{/docs}">Docs</a></span>
+  <span class="foot-copy">&copy; 2026 <a th:href="@{/go/author}" target="_blank" rel="noopener noreferrer">Mosabbir Maruf</a> &middot; <a th:href="@{/go/repo}" target="_blank" rel="noopener noreferrer">ThreadTrace</a> &middot; <a th:href="@{/evidence}">Evidence</a> &middot; <a th:href="@{/docs}">Docs</a></span>
 </footer>
+<script>
+(() => {
+  const c = document.getElementById('clock'), p = v => String(v).padStart(2, '0');
+  const tick = () => { if (!c) return; const n = new Date(); c.textContent = p(n.getUTCHours()) + ':' + p(n.getUTCMinutes()) + ':' + p(n.getUTCSeconds()) + ' UTC'; };
+  tick(); setInterval(tick, 1000);
+  const tb = document.getElementById('theme-btn');
+  if (tb) {
+    const k = 'threadtrace-theme';
+    const setT = d => { document.documentElement.classList.toggle('dark', d); tb.querySelector('.theme-sun').style.display = d ? '' : 'none'; tb.querySelector('.theme-moon').style.display = d ? 'none' : ''; try { localStorage.setItem(k, d ? 'dark' : 'light'); } catch (_) {} };
+    try { if (localStorage.getItem(k) === 'dark') setT(true); } catch (_) {}
+    tb.addEventListener('click', () => setT(!document.documentElement.classList.contains('dark')));
+  }
+  const h = document.getElementById('hamburger-pub'), mn = document.getElementById('mobile-nav-pub'), mo = document.getElementById('mobile-overlay-pub'), mc = document.getElementById('mobile-nav-close-pub');
+  if (h && mn && mo) {
+    const o = () => { mn.classList.add('open'); mo.classList.add('open'); document.body.style.overflow = 'hidden'; };
+    const x = () => { mn.classList.remove('open'); mo.classList.remove('open'); document.body.style.overflow = ''; };
+    h.addEventListener('click', o); if (mc) mc.addEventListener('click', x); mo.addEventListener('click', x); mn.querySelectorAll('a').forEach(a => a.addEventListener('click', x));
+  }
+})();
+</script>
 </body>
 </html>

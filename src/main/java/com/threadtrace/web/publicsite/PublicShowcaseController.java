@@ -31,6 +31,16 @@ public class PublicShowcaseController {
         return "public/docs";
     }
 
+    @GetMapping("/go/author")
+    String authorProfile() {
+        return "redirect:https://github.com/mosabbir-maruf";
+    }
+
+    @GetMapping("/go/repo")
+    String repository() {
+        return "redirect:https://github.com/mosabbir-maruf/ThreadTrace";
+    }
+
     private void addCommonTelemetry(Model model, String section, String wordmarkSub) {
         Runtime runtime = Runtime.getRuntime();
         long heapUsedMb = (runtime.totalMemory() - runtime.freeMemory()) / (1024 * 1024);

@@ -11,60 +11,106 @@
 <a class="skip-link" href="#content">Skip to main content</a>
 <header class="topbar">
   <div class="topbar-left">
+    <button class="hamburger" id="hamburger-portal" type="button" aria-label="Open navigation">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
     <a class="wordmark" th:href="@{/}">
       <span>threadtrace</span>
       <span class="wordmark-sep">/</span>
-      <span class="wordmark-sub">ops</span>
+      <span class="wordmark-sub">portal</span>
     </a>
-    <span class="topbar-status"><span class="dot" aria-hidden="true"></span><span>scoped</span></span>
+    <span class="topbar-status"><span class="dot" aria-hidden="true"></span><span>operational</span></span>
   </div>
-  <nav class="portal-nav" aria-label="Portal sections">
-    <a th:href="@{/brand/lots}" th:classappend="${navSection == 'lots'} ? ' active' : ''"
-       sec:authorize="hasAnyRole('BRAND','AUDITOR')">lots</a>
-    <a th:href="@{/brand/trace}" th:classappend="${navSection == 'trace'} ? ' active' : ''"
-       sec:authorize="hasAnyRole('BRAND','AUDITOR')">trace</a>
-    <a th:href="@{/factory/imports}" th:classappend="${navSection == 'imports'} ? ' active' : ''"
-       sec:authorize="hasAnyRole('FACTORY','BRAND','AUDITOR')">imports</a>
-    <a th:href="@{/auditor/integrity}" th:classappend="${navSection == 'integrity'} ? ' active' : ''"
-       sec:authorize="hasRole('AUDITOR')">integrity</a>
-    <a th:href="@{/auditor/findings}" th:classappend="${navSection == 'findings'} ? ' active' : ''"
-       sec:authorize="hasRole('AUDITOR')">findings</a>
-    <a th:href="@{/auditor/evidence}" th:classappend="${navSection == 'evidence'} ? ' active' : ''"
-       sec:authorize="hasRole('AUDITOR')">alerts</a>
-    <span class="nav-sep" sec:authorize="isAuthenticated()">|</span>
-    <a th:href="@{/p/PP-DEMO-001}">passport</a>
-    <a th:href="@{/evidence}">evidence</a>
-    <a th:href="@{/docs}">docs</a>
-    <button id="theme-btn" class="logout-btn" type="button" aria-label="Toggle theme" style="padding:0.25rem 0.45rem;display:inline-flex;align-items:center">
-      <svg class="theme-sun" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
-      <svg class="theme-moon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+  <nav class="topbar-right" aria-label="Primary navigation">
+    <span class="clock" id="clock"></span>
+    <a class="nav-link" th:href="@{/}">dashboard</a>
+    <a class="nav-link" th:href="@{/p/PP-DEMO-001}">passport</a>
+    <a class="nav-link" th:href="@{/evidence}">evidence</a>
+    <a class="nav-link" th:href="@{/docs}">docs</a>
+    <a class="nav-link active" th:href="@{/brand/lots}">portal</a>
+    <button id="theme-btn" class="nav-link theme-toggle" type="button" aria-label="Toggle theme">
+      <svg class="theme-sun" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+      <svg class="theme-moon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
     </button>
-    <form th:action="@{/logout}" method="post" sec:authorize="isAuthenticated()" style="display:inline">
+  </nav>
+</header>
+
+<div class="portal-subnav-wrap" sec:authorize="isAuthenticated()">
+  <nav class="portal-subnav" aria-label="Portal sections">
+    <div class="portal-nav">
+      <a th:href="@{/brand/lots}" th:classappend="${navSection == 'lots'} ? ' active' : ''"
+         sec:authorize="hasAnyRole('BRAND','AUDITOR')">lots</a>
+      <a th:href="@{/brand/trace}" th:classappend="${navSection == 'trace'} ? ' active' : ''"
+         sec:authorize="hasAnyRole('BRAND','AUDITOR')">trace</a>
+      <a th:href="@{/factory/imports}" th:classappend="${navSection == 'imports'} ? ' active' : ''"
+         sec:authorize="hasAnyRole('FACTORY','BRAND','AUDITOR')">imports</a>
+      <a th:href="@{/auditor/integrity}" th:classappend="${navSection == 'integrity'} ? ' active' : ''"
+         sec:authorize="hasRole('AUDITOR')">integrity</a>
+      <a th:href="@{/auditor/findings}" th:classappend="${navSection == 'findings'} ? ' active' : ''"
+         sec:authorize="hasRole('AUDITOR')">findings</a>
+      <a th:href="@{/auditor/evidence}" th:classappend="${navSection == 'evidence'} ? ' active' : ''"
+         sec:authorize="hasRole('AUDITOR')">alerts</a>
+    </div>
+    <form th:action="@{/logout}" method="post" style="display:inline">
       <button type="submit" class="logout-btn">sign out</button>
     </form>
   </nav>
-</header>
+</div>
+
+<div class="mobile-overlay" id="mobile-overlay-portal"></div>
+<div class="mobile-nav" id="mobile-nav-portal">
+  <button class="mobile-nav-close" id="mobile-nav-close-portal" type="button" aria-label="Close navigation">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+  </button>
+  <div sec:authorize="isAuthenticated()">
+    <div class="mobile-nav-label">Console</div>
+    <a th:href="@{/brand/lots}" th:classappend="${navSection == 'lots'} ? ' active' : ''" sec:authorize="hasAnyRole('BRAND','AUDITOR')">lots</a>
+    <a th:href="@{/brand/trace}" th:classappend="${navSection == 'trace'} ? ' active' : ''" sec:authorize="hasAnyRole('BRAND','AUDITOR')">trace</a>
+    <a th:href="@{/factory/imports}" th:classappend="${navSection == 'imports'} ? ' active' : ''" sec:authorize="hasAnyRole('FACTORY','BRAND','AUDITOR')">imports</a>
+    <a th:href="@{/auditor/integrity}" th:classappend="${navSection == 'integrity'} ? ' active' : ''" sec:authorize="hasRole('AUDITOR')">integrity</a>
+    <a th:href="@{/auditor/findings}" th:classappend="${navSection == 'findings'} ? ' active' : ''" sec:authorize="hasRole('AUDITOR')">findings</a>
+    <a th:href="@{/auditor/evidence}" th:classappend="${navSection == 'evidence'} ? ' active' : ''" sec:authorize="hasRole('AUDITOR')">alerts</a>
+    <div class="mobile-nav-divider"></div>
+  </div>
+  <div class="mobile-nav-label">Navigation</div>
+  <a th:href="@{/}">dashboard</a>
+  <a th:href="@{/p/PP-DEMO-001}">passport</a>
+  <a th:href="@{/evidence}">evidence</a>
+  <a th:href="@{/docs}">docs</a>
+  <a class="active" th:href="@{/brand/lots}">portal</a>
+</div>
+
 <main id="content" class="portal-main">
   <th:block th:replace="${content}"/>
 </main>
-<footer class="portal-footer">
-  <span>&copy; 2026 <a href="https://github.com/mosabbir-maruf" target="_blank" rel="noopener noreferrer">Mosabbir Maruf</a> &middot; <a href="https://github.com/mosabbir-maruf/ThreadTrace" target="_blank" rel="noopener noreferrer">ThreadTrace</a> &middot; Role-Scoped &amp; Hash-Verified Operations</span>
+<footer class="foot" style="max-width:var(--max);margin:0 auto 2.5rem;padding-inline:2rem">
+  <span class="foot-copy">&copy; 2026 <a href="https://github.com/mosabbir-maruf" target="_blank" rel="noopener noreferrer">Mosabbir Maruf</a> &middot; <a href="https://github.com/mosabbir-maruf/ThreadTrace" target="_blank" rel="noopener noreferrer">ThreadTrace</a> &middot; <a th:href="@{/evidence}">Evidence</a> &middot; <a th:href="@{/docs}">Docs</a></span>
 </footer>
 <script>
 (() => {
+  const c = document.getElementById('clock'), p = v => String(v).padStart(2, '0');
+  const tick = () => { if (!c) return; const n = new Date(); c.textContent = p(n.getUTCHours()) + ':' + p(n.getUTCMinutes()) + ':' + p(n.getUTCSeconds()) + ' UTC'; };
+  tick(); setInterval(tick, 1000);
   const btn = document.getElementById('theme-btn');
-  if (!btn) return;
-  const key = 'threadtrace-theme';
-  const apply = dark => {
-    document.documentElement.classList.toggle('dark', dark);
-    const sun = btn.querySelector('.theme-sun');
-    const moon = btn.querySelector('.theme-moon');
-    if (sun) sun.style.display = dark ? '' : 'none';
-    if (moon) moon.style.display = dark ? 'none' : '';
-    try { localStorage.setItem(key, dark ? 'dark' : 'light'); } catch (_) {}
-  };
-  try { if (localStorage.getItem(key) === 'dark') apply(true); } catch (_) {}
-  btn.addEventListener('click', () => apply(!document.documentElement.classList.contains('dark')));
+  if (btn) {
+    const key = 'threadtrace-theme';
+    const apply = dark => {
+      document.documentElement.classList.toggle('dark', dark);
+      const sun = btn.querySelector('.theme-sun');
+      const moon = btn.querySelector('.theme-moon');
+      if (sun) sun.style.display = dark ? '' : 'none';
+      if (moon) moon.style.display = dark ? 'none' : '';
+      try { localStorage.setItem(key, dark ? 'dark' : 'light'); } catch (_) {}
+    };
+    try { if (localStorage.getItem(key) === 'dark') apply(true); } catch (_) {}
+    btn.addEventListener('click', () => apply(!document.documentElement.classList.contains('dark')));
+  }
+  const h = document.getElementById('hamburger-portal'), mn = document.getElementById('mobile-nav-portal'), mo = document.getElementById('mobile-overlay-portal'), mc = document.getElementById('mobile-nav-close-portal');
+  if (h && mn && mo) {
+    const o = () => { mn.classList.add('open'); mo.classList.add('open'); document.body.style.overflow = 'hidden'; };
+    const x = () => { mn.classList.remove('open'); mo.classList.remove('open'); document.body.style.overflow = ''; };
+    h.addEventListener('click', o); if (mc) mc.addEventListener('click', x); mo.addEventListener('click', x); mn.querySelectorAll('a').forEach(a => a.addEventListener('click', x));
+  }
 })();
 </script>
 </body>

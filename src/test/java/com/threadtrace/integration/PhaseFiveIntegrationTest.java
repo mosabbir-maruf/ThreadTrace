@@ -273,13 +273,26 @@ class PhaseFiveIntegrationTest {
         phaseThree.addFinding(brandA, bundleId, null, "OVERCLAIMED_CONTENT", "HIGH", Map.of("test", true));
 
         // Brand Trace Explorer: 200 OK with SVG DAG + accessible path list; 404 on Brand B lot
+        String loginHtml = mvc.perform(get("/login"))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        assertThat(loginHtml)
+                .doesNotContain("sign out")
+                .doesNotContain("/auditor/integrity")
+                .doesNotContain("portal-subnav");
+
         String lotsHtml = mvc.perform(get("/brand/lots")
                         .with(user(brandAUser).roles("BRAND")))
                 .andExpect(status().isOk())
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
-        assertThat(lotsHtml).contains(bundle);
+        assertThat(lotsHtml)
+                .contains(bundle)
+                .contains("sign out")
+                .doesNotContain("/auditor/integrity");
 
         String traceHtml = mvc.perform(get("/brand/trace")
                         .param("lotId", bundleId.toString())
@@ -317,7 +330,7 @@ class PhaseFiveIntegrationTest {
                 .andReturn()
                 .getResponse()
                 .getContentAsString();
-        assertThat(integrityHtml).contains("VERIFIED").contains(bundle);
+        assertThat(integrityHtml).contains("VERIFIED").contains(bundle).contains("sign out").contains("/auditor/integrity");
 
         String findingsHtml = mvc.perform(get("/auditor/findings")
                         .param("type", "OVERCLAIMED_CONTENT")

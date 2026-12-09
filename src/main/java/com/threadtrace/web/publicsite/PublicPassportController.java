@@ -36,11 +36,13 @@ public class PublicPassportController {
             PublicPassportEnvelope envelope = passports.read(code, version);
             if (envelope.etag().equals(ifNoneMatch)) return notModified(envelope);
             headers(response, envelope);
+            model.addAttribute("publicNav", "passport");
             model.addAttribute("passport", PublicPassportDto.from(envelope.snapshot()));
             model.addAttribute("historical", envelope.historical());
             return "public/passport";
         } catch (ResourceNotFoundException exception) {
             response.setStatus(404);
+            model.addAttribute("publicNav", "passport");
             model.addAttribute("passportCode", code);
             return "public/passport-not-found";
         }
@@ -74,6 +76,7 @@ public class PublicPassportController {
             headers(response, envelope);
             PublicPassportDto dto = PublicPassportDto.from(envelope.snapshot());
             String query = "?v=" + dto.version();
+            model.addAttribute("publicNav", "passport");
             model.addAttribute("passport", dto);
             model.addAttribute("historical", envelope.historical());
             model.addAttribute("qrUrl", "/p/" + dto.passportCode() + "/qr.svg" + query);
@@ -81,6 +84,7 @@ public class PublicPassportController {
             return "public/qr";
         } catch (ResourceNotFoundException exception) {
             response.setStatus(404);
+            model.addAttribute("publicNav", "passport");
             model.addAttribute("passportCode", code);
             return "public/passport-not-found";
         }
@@ -113,11 +117,13 @@ public class PublicPassportController {
             PublicPassportEnvelope envelope = passports.read(code, version);
             if (envelope.etag().equals(ifNoneMatch)) return notModified(envelope);
             headers(response, envelope);
+            model.addAttribute("publicNav", "passport");
             model.addAttribute("passport", PublicPassportDto.from(envelope.snapshot()));
             model.addAttribute("historical", envelope.historical());
             return "public/integrity-summary";
         } catch (ResourceNotFoundException exception) {
             response.setStatus(404);
+            model.addAttribute("publicNav", "passport");
             model.addAttribute("passportCode", code);
             return "public/passport-not-found";
         }

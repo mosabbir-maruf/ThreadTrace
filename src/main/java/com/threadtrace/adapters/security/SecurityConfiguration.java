@@ -26,6 +26,7 @@ public class SecurityConfiguration {
                         "/docs/**",
                         "/evidence",
                         "/evidence/**",
+                        "/go/**",
                         "/p/**",
                         "/css/**",
                         "/actuator/health/**")
